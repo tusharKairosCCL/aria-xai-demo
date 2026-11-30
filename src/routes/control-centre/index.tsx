@@ -378,13 +378,18 @@ function ControlOverview() {
         >
           <OrgSnapshot workspace={workspace} pendingByWs={pendingByWs} />
         </Panel>
-        <Panel title="Autonomy map" action={<SampleTag />}>
-          <div className="space-y-2">
+        <Panel title="Autonomy map" action={<SampleTag />} contentClassName="px-5 py-1">
+          <div className="divide-y">
             {AUTONOMY.map((level) => {
               const at = team.filter((t) => (agents[t.id]?.autonomy ?? t.autonomy) === level);
               return (
-                <div key={level} className="flex items-center gap-3">
-                  <span className="w-36 shrink-0 text-sm text-muted-foreground">{level}</span>
+                <div key={level} className="flex items-start gap-3 py-3">
+                  <span className="w-32 shrink-0 pt-1 text-sm">
+                    <span className="block font-medium">{level}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {at.length} agent{at.length === 1 ? "" : "s"}
+                    </span>
+                  </span>
                   <div className="flex flex-1 flex-wrap gap-1.5">
                     {at.map((t) => (
                       <Link
@@ -396,7 +401,7 @@ function ControlOverview() {
                         {t.name.replace(" Teammate", "")}
                       </Link>
                     ))}
-                    {at.length === 0 && <span className="text-xs text-faint">None</span>}
+                    {at.length === 0 && <span className="pt-1.5 text-xs text-faint">None yet</span>}
                   </div>
                 </div>
               );

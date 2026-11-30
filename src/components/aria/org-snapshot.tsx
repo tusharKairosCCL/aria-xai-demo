@@ -37,12 +37,17 @@ const INTEGRATIONS: Record<WsId, { name: string; health: "ok" | "degraded" }[]> 
 };
 const SUPPORT_SESSIONS: Record<WsId, number> = { rcm: 0, telecom: 1 };
 const LAST_RELEASE: Record<WsId, string> = { rcm: "today 07:10", telecom: "24 Nov" };
+// Each bar is one hue in graded shades, so neighbouring segments separate by lightness:
+// people in teal, agents in blue (darkest = furthest along the release path).
+// Integrations stay neutral so the one amber "degraded" segment stands out.
 const STAGE_TONE: Record<string, string> = {
-  Production: "bg-teal",
-  Canary: "bg-primary",
-  Staged: "bg-violet",
-  Approved: "bg-blue",
+  Production: "bg-sky-900 dark:bg-sky-200",
+  Canary: "bg-sky-600 dark:bg-sky-400",
+  Staged: "bg-sky-400 dark:bg-sky-600",
+  Approved: "bg-sky-200 dark:bg-sky-800",
 };
+const HEALTHY = "bg-slate-300 dark:bg-slate-600";
+const DEGRADED = "bg-amber-500";
 
 export function OrgSnapshot({
   workspace,
@@ -115,7 +120,7 @@ export function OrgSnapshot({
               </div>
 
               <Block title="People" value={roleTotal} note={`${ACTIVE_TODAY[id]} active today`}>
-                <div className="flex h-2 overflow-hidden rounded-full bg-muted">
+                <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
                   {USERS[id].map((r, i) => (
                     <div
                       key={r.role}
@@ -151,12 +156,14 @@ export function OrgSnapshot({
                   bad.length
                     ? `${bad.length} degraded`
                     : SUPPORT_SESSIONS[id]
-                      ? `${SUPPORT_SESSIONS[id]} support session open`
+                      ? `${SUPPORT_SESSIONS[id]} support session`
                       : "All healthy"
                 }
                 warn={bad.length > 0}
                 noteIcon={
-                  !bad.length && SUPPORT_SESSIONS[id] ? <KeyRound className="h-3 w-3" /> : undefined
+                  !bad.length && SUPPORT_SESSIONS[id] ? (
+                    <KeyRound className="h-3 w-3 shrink-0" />
+                  ) : undefined
                 }
               >
                 <div className="flex gap-1">
@@ -166,7 +173,7 @@ export function OrgSnapshot({
                       title={`${i.name}${i.health === "degraded" ? " · degraded" : " · healthy"}`}
                       className={cn(
                         "h-2 flex-1 rounded-full",
-                        i.health === "ok" ? "bg-teal" : "bg-warning",
+                        i.health === "ok" ? HEALTHY : DEGRADED,
                       )}
                     />
                   ))}
@@ -189,12 +196,20 @@ export function OrgSnapshot({
             {st}
           </Key>
         ))}
+        <span className="ml-2 font-medium">Integrations</span>
+        <Key tone={HEALTHY}>Healthy</Key>
+        <Key tone={DEGRADED}>Degraded</Key>
       </div>
     </div>
   );
 }
 
-const ROLE_TONE = ["bg-primary", "bg-violet", "bg-blue", "bg-warning"];
+const ROLE_TONE = [
+  "bg-teal-800 dark:bg-teal-300",
+  "bg-teal-600 dark:bg-teal-400",
+  "bg-teal-400 dark:bg-teal-600",
+  "bg-teal-200 dark:bg-teal-800",
+];
 
 function Key({ tone, children }: { tone: string; children: ReactNode }) {
   return (
