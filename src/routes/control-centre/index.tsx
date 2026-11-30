@@ -1,13 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
-  ClipboardCheck,
   Gauge,
-  Rocket,
   ShieldAlert,
   Sparkles,
   Users,
@@ -85,8 +81,11 @@ function initials(name: string) {
 function ControlOverview() {
   const { role, workspace, agents, requests, decisions } = useApp();
   const [greeting, setGreeting] = useState("Welcome");
+  const [asOf, setAsOf] = useState("");
   useEffect(() => {
-    const h = new Date().getHours();
+    const now = new Date();
+    setAsOf(now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+    const h = now.getHours();
     setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
   }, []);
 
@@ -145,113 +144,37 @@ function ControlOverview() {
 
   return (
     <div className="space-y-6 px-6 py-6 lg:px-8">
-      {/* Greeting band */}
-      <section className="card-shadow relative overflow-hidden rounded-2xl border bg-card px-6 py-6 lg:px-8">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-                Control Centre · Overview
-              </span>
-              <SampleTag />
-            </div>
-            <h1 className="mt-2 text-[28px] font-semibold tracking-tight">
+      {/* Header */}
+      <section className="card-shadow flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-6 py-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-[22px] font-semibold tracking-tight">
               {greeting}, {person}
             </h1>
-            <p className="mt-1 text-[15px] text-muted-foreground">
-              {team.length} agents across {workspaces.length} workspace
-              {workspaces.length === 1 ? "" : "s"}. Here is what needs you today.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {paused.length > 0 ? (
-                <Chip tone="danger" icon={<AlertTriangle className="h-3.5 w-3.5" />}>
-                  {paused.length} agent{paused.length === 1 ? "" : "s"} paused
-                </Chip>
-              ) : (
-                <Chip tone="teal" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
-                  All agents running
-                </Chip>
-              )}
-              <Chip tone="warn" icon={<ClipboardCheck className="h-3.5 w-3.5" />}>
-                {pending.length} approval{pending.length === 1 ? "" : "s"} waiting
-              </Chip>
-              <Chip tone="blue" icon={<Rocket className="h-3.5 w-3.5" />}>
-                {canary.length} canary ready to review
-              </Chip>
-              <Chip tone="violet" icon={<ShieldAlert className="h-3.5 w-3.5" />}>
-                {blocks} guardrail blocks · 7 days
-              </Chip>
-            </div>
+            <SampleTag />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/control-centre/approvals"
-              search={{ reviewId: undefined }}
-              className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
-            >
-              Review approvals
-            </Link>
-            <Link
-              to="/agents"
-              className="inline-flex h-10 items-center rounded-lg border bg-card px-4 text-sm font-medium hover:bg-muted"
-            >
-              Open Agent Space
-            </Link>
-          </div>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {workspace === "all"
+              ? `All workspaces · ${team.length} agents`
+              : `${workspaces[0]?.name} · ${workspaces[0]?.org} · ${team.length} agents`}
+            {asOf && <> · as of {asOf}</>}
+          </p>
         </div>
+        <Link
+          to="/control-centre/approvals"
+          search={{ reviewId: undefined }}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+        >
+          Review approvals
+          {pending.length > 0 && (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary-foreground/20 px-1.5 text-xs">
+              {pending.length}
+            </span>
+          )}
+        </Link>
       </section>
 
-      {/* KPI tiles */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Tile
-          icon={<Sparkles className="h-4 w-4" />}
-          tint="bg-accent text-primary"
-          label="Decisions · 7 days"
-          value={decisionsTotal.toLocaleString("en-US")}
-          delta="6.2%"
-          up
-          good
-        />
-        <Tile
-          icon={<Users className="h-4 w-4" />}
-          tint="bg-warning-soft text-warning"
-          label="Escalated to a person"
-          value={`${weighted("escalated").toFixed(1)}%`}
-          delta="0.9 pt"
-          good
-        />
-        <Tile
-          icon={<Gauge className="h-4 w-4" />}
-          tint="bg-teal-soft text-teal"
-          label="Expert agreement"
-          value={`${weighted("agreement").toFixed(1)}%`}
-          delta="0.4 pt"
-          up
-          good
-        />
-        <Tile
-          icon={<ShieldAlert className="h-4 w-4" />}
-          tint="bg-violet-soft text-violet"
-          label="Guardrail blocks"
-          value={String(blocks)}
-          delta="2"
-          up
-        />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Panel
-          title="Live pulse"
-          action={<SampleTag>Illustrative animation</SampleTag>}
-          contentClassName="p-3"
-        >
-          <LivePulse />
-          <p className="px-2 pt-3 text-xs text-muted-foreground">
-            Each dot is a decision moving through Aria Core. Amber dots are handed to a person.
-            Select a subsystem to open it in Agent Space.
-          </p>
-        </Panel>
+      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <Panel
           title="Needs your attention"
           action={<span className="text-xs text-muted-foreground">{queue.length} items</span>}
@@ -290,18 +213,55 @@ function ControlOverview() {
             )}
           </ul>
         </Panel>
+        <div className="grid content-start gap-3 sm:grid-cols-2">
+          <Tile
+            icon={<Sparkles className="h-4 w-4" />}
+            tint="bg-accent text-primary"
+            label="Decisions, 7 days"
+            value={decisionsTotal.toLocaleString("en-US")}
+            delta="6.2%"
+            up
+            good
+          />
+          <Tile
+            icon={<Users className="h-4 w-4" />}
+            tint="bg-warning-soft text-warning"
+            label="Escalated"
+            value={`${weighted("escalated").toFixed(1)}%`}
+            delta="0.9 pt"
+            good
+          />
+          <Tile
+            icon={<Gauge className="h-4 w-4" />}
+            tint="bg-teal-soft text-teal"
+            label="Expert agreement"
+            value={`${weighted("agreement").toFixed(1)}%`}
+            delta="0.4 pt"
+            up
+            good
+          />
+          <Tile
+            icon={<ShieldAlert className="h-4 w-4" />}
+            tint="bg-violet-soft text-violet"
+            label="Guardrail blocks"
+            value={String(blocks)}
+            delta="2"
+            up
+          />
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <Panel
-          title={workspace === "telecom" ? "First-contact resolution" : "Clean claims rate"}
-          action={<SampleTag />}
+          title="Live pulse"
+          action={<SampleTag>Illustrative animation</SampleTag>}
+          contentClassName="p-3"
         >
-          <LineChart
-            data={workspace === "telecom" ? FIRST_CONTACT : CLEAN_CLAIMS}
-            target={workspace === "telecom" ? 77 : 92}
-            releases={[3, 8]}
-          />
+          <LivePulse />
+          <p className="px-2 pt-3 text-xs text-muted-foreground">
+            Each dot is a decision moving through Aria Core. Amber dots are handed to a person.
+            Select a subsystem to open it in Agent Space.
+          </p>
         </Panel>
         <Panel title="What changed today" contentClassName="p-2">
           <ul>
@@ -324,7 +284,17 @@ function ControlOverview() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.6fr]">
+      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+        <Panel
+          title={workspace === "telecom" ? "First-contact resolution" : "Clean claims rate"}
+          action={<SampleTag />}
+        >
+          <LineChart
+            data={workspace === "telecom" ? FIRST_CONTACT : CLEAN_CLAIMS}
+            target={workspace === "telecom" ? 77 : 92}
+            releases={[3, 8]}
+          />
+        </Panel>
         <Panel title="Autonomy map" action={<SampleTag />}>
           <div className="space-y-2">
             {AUTONOMY.map((level) => {
@@ -350,82 +320,51 @@ function ControlOverview() {
             })}
           </div>
         </Panel>
-        <Panel title="Workspaces" contentClassName="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-5 py-2.5 font-medium">Workspace</th>
-                  <th className="px-3 py-2.5 font-medium">Bundle</th>
-                  <th className="px-3 py-2.5 font-medium">Agents</th>
-                  <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-5 py-2.5 font-medium">Decisions · 7 d</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workspaces.map((w) => {
-                  const ids = w.teammateIds ?? [];
-                  const stopped = ids.filter((id) => agents[id]?.run !== "Running").length;
-                  return (
-                    <tr key={w.id} className="border-b last:border-0">
-                      <td className="px-5 py-3">
-                        <div className="font-medium">{w.name}</div>
-                        <div className="text-xs text-muted-foreground">{w.org}</div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-xs">{w.bundle}</td>
-                      <td className="px-3 py-3">{ids.length}</td>
-                      <td className="px-3 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs">
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full",
-                              stopped ? "bg-warning" : "bg-teal",
-                            )}
-                          />
-                          {stopped ? `${stopped} paused` : "All running"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <Spark data={WS_SPARK[w.id] ?? []} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
       </div>
-    </div>
-  );
-}
 
-function Chip({
-  tone,
-  icon,
-  children,
-}: {
-  tone: "danger" | "warn" | "blue" | "violet" | "teal";
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  const t = {
-    danger: "bg-danger-soft text-destructive",
-    warn: "bg-warning-soft text-warning",
-    blue: "bg-blue-soft text-blue",
-    violet: "bg-violet-soft text-violet",
-    teal: "bg-teal-soft text-teal",
-  }[tone];
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-        t,
-      )}
-    >
-      {icon}
-      {children}
-    </span>
+      <Panel title="Workspaces" contentClassName="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="px-5 py-2.5 font-medium">Workspace</th>
+                <th className="px-3 py-2.5 font-medium">Bundle</th>
+                <th className="px-3 py-2.5 font-medium">Agents</th>
+                <th className="px-3 py-2.5 font-medium">Status</th>
+                <th className="px-5 py-2.5 font-medium">Decisions · 7 d</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workspaces.map((w) => {
+                const ids = w.teammateIds ?? [];
+                const stopped = ids.filter((id) => agents[id]?.run !== "Running").length;
+                return (
+                  <tr key={w.id} className="border-b last:border-0">
+                    <td className="px-5 py-3">
+                      <div className="font-medium">{w.name}</div>
+                      <div className="text-xs text-muted-foreground">{w.org}</div>
+                    </td>
+                    <td className="px-3 py-3 font-mono text-xs">{w.bundle}</td>
+                    <td className="px-3 py-3">{ids.length}</td>
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 text-xs">
+                        <span
+                          className={cn("h-2 w-2 rounded-full", stopped ? "bg-warning" : "bg-teal")}
+                        />
+                        {stopped ? `${stopped} paused` : "All running"}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <Spark data={WS_SPARK[w.id] ?? []} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
   );
 }
 
@@ -447,7 +386,7 @@ function Tile({
   good?: boolean;
 }) {
   return (
-    <div className="card-shadow rounded-xl border bg-card p-5">
+    <div className="card-shadow rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between">
         <span className={cn("grid h-9 w-9 place-items-center rounded-lg", tint)}>{icon}</span>
         <span
@@ -460,7 +399,7 @@ function Tile({
           {delta}
         </span>
       </div>
-      <div className="mt-4 text-[28px] font-semibold leading-none tabular-nums">{value}</div>
+      <div className="mt-4 text-[26px] font-semibold leading-none tabular-nums">{value}</div>
       <div className="mt-1.5 text-sm text-muted-foreground">{label}</div>
     </div>
   );
