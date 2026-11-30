@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PageHeader, Panel, Pill, SampleTag, StageBadge } from "@/components/aria/ui";
-import { SAMPLE_WORKSPACES, TEAMMATES, type Teammate } from "@/lib/aria-data";
+import { PageHeader, Panel, Pill, RunPill, SampleTag, StageBadge } from "@/components/aria/ui";
+import { TEAMMATES, workspaceOf, type Teammate } from "@/lib/aria-data";
 import { useApp } from "@/lib/app-state";
 import { seo } from "@/lib/seo";
 
@@ -11,28 +11,28 @@ export const Route = createFileRoute("/agents/")({
 
 const LIVE: Teammate["stage"][] = ["Canary", "Production"];
 
-function workspaceOf(id: string) {
-  return SAMPLE_WORKSPACES.find((w) => w.teammateIds?.includes(id))?.name ?? "—";
-}
-
 function ActiveAgents() {
-  const { workspace } = useApp();
+  const { workspace, agents } = useApp();
   const inScope = TEAMMATES.filter(
-    (t) =>
-      workspace === "all" ||
-      SAMPLE_WORKSPACES.find((w) => w.id === workspace)?.teammateIds?.includes(t.id),
+    (t) => workspace === "all" || workspaceOf(t.id)?.id === workspace,
   );
   const live = inScope.filter((t) => LIVE.includes(t.stage));
-  const pipeline = inScope.filter((t) => ["Approved", "Staged"].includes(t.stage));
+  const pipeline = inScope.filter((t) => !LIVE.includes(t.stage));
+  const needsLook = live.filter((t) => agents[t.id]?.run !== "Running");
   return (
     <div>
       <PageHeader
         eyebrow="Agent Space"
         title="Active agents"
-        desc="Every agent running on real work, with its stage and autonomy. Agents are built by Kairos engineers outside this UI."
-        actions={<SampleTag>Seeded sample records</SampleTag>}
+        desc="Every agent running on real work. Agents are built by Kairos engineers outside this UI; here you watch them and step in."
+        actions={<SampleTag>Sample data</SampleTag>}
       />
       <div className="space-y-6 p-8">
+        {needsLook.length > 0 && (
+          <div className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
+            {needsLook.map((t) => `${t.name} is ${agents[t.id]!.run.toLowerCase()}`).join(" · ")}
+          </div>
+        )}
         <Panel title={`Live · ${live.length}`} contentClassName="p-0">
           {live.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">No live agents in this workspace.</p>
@@ -42,48 +42,76 @@ function ActiveAgents() {
                 <tr className="border-b">
                   <th className="px-4 py-2 font-medium">Agent</th>
                   <th className="px-4 py-2 font-medium">Workspace</th>
+                  <th className="px-4 py-2 font-medium">Status</th>
                   <th className="px-4 py-2 font-medium">Stage</th>
                   <th className="px-4 py-2 font-medium">Autonomy</th>
-                  <th className="px-4 py-2 font-medium">Version</th>
-                  <th className="px-4 py-2 font-medium">Health</th>
+                  <th className="px-4 py-2 text-right font-medium">Decisions · 7d</th>
+                  <th className="px-4 py-2 text-right font-medium">Escalated</th>
+                  <th className="px-4 py-2 text-right font-medium">Blocks</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {live.map((t) => (
-                  <tr key={t.id} className="hover:bg-muted/50">
-                    <td className="px-4 py-3">
-                      <Link
-                        to="/agents/$agentId"
-                        params={{ agentId: t.id }}
-                        className="font-medium hover:underline"
-                      >
-                        {t.name}
-                      </Link>
-                      <div className="text-xs text-muted-foreground">{t.outcome}</div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{workspaceOf(t.id)}</td>
-                    <td className="px-4 py-3">
-                      <StageBadge stage={t.stage} />
-                    </td>
-                    <td className="px-4 py-3">{t.autonomy}</td>
-                    <td className="px-4 py-3 font-mono text-xs">v{t.version}</td>
-                    <td className="px-4 py-3">
-                      <Pill>Unavailable · not connected</Pill>
-                    </td>
-                  </tr>
-                ))}
+                {live.map((t) => {
+                  const s = agents[t.id]!;
+                  return (
+                    <tr key={t.id} className="hover:bg-muted/50">
+                      <td className="px-4 py-3">
+                        <Link
+                          to="/agents/$agentId"
+                          params={{ agentId: t.id }}
+                          className="font-medium hover:underline"
+                        >
+                          {t.name}
+                        </Link>
+                        <div className="text-xs text-muted-foreground">{t.outcome}</div>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{workspaceOf(t.id)?.name}</td>
+                      <td className="px-4 py-3">
+                        <RunPill run={s.run} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <StageBadge stage={t.stage} />
+                      </td>
+                      <td className="px-4 py-3">{s.autonomy}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {t.sample.decisions.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{t.sample.escalated}%</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{t.sample.blocks}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
         </Panel>
         {pipeline.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {pipeline.length} more {pipeline.length === 1 ? "agent is" : "agents are"} approved or
-            staged and not yet live.{" "}
-            <Link to="/control-centre/releases" className="text-primary hover:underline">
-              See Releases
-            </Link>
-          </p>
+          <Panel title={`Not live yet · ${pipeline.length}`}>
+            <ul className="divide-y text-sm">
+              {pipeline.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 py-2">
+                  <Link
+                    to="/agents/$agentId"
+                    params={{ agentId: t.id }}
+                    className="hover:underline"
+                  >
+                    {t.name}
+                  </Link>
+                  <span className="flex items-center gap-2">
+                    <Pill>{workspaceOf(t.id)?.name}</Pill>
+                    <StageBadge stage={t.stage} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Promoted through{" "}
+              <Link to="/control-centre/releases" className="text-primary hover:underline">
+                Releases
+              </Link>
+              .
+            </p>
+          </Panel>
         )}
       </div>
     </div>

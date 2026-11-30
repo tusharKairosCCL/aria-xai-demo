@@ -3,11 +3,25 @@ import { cn } from "@/lib/utils";
 import type { Stage } from "@/lib/aria-data";
 import { FlaskConical } from "lucide-react";
 
-export function PageHeader({ eyebrow, title, desc, actions }: { eyebrow?: string; title: string; desc?: string; actions?: ReactNode }) {
+export function PageHeader({
+  eyebrow,
+  title,
+  desc,
+  actions,
+}: {
+  eyebrow?: string;
+  title: string;
+  desc?: string;
+  actions?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b bg-card px-8 py-5">
       <div>
-        {eyebrow && <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{eyebrow}</div>}
+        {eyebrow && (
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {eyebrow}
+          </div>
+        )}
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy">{title}</h1>
         {desc && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{desc}</p>}
       </div>
@@ -16,7 +30,19 @@ export function PageHeader({ eyebrow, title, desc, actions }: { eyebrow?: string
   );
 }
 
-export function Panel({ title, action, children, className, contentClassName }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; contentClassName?: string }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+  contentClassName,
+}: {
+  title?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  contentClassName?: string;
+}) {
   return (
     <section className={cn("rounded-lg border bg-card", className)}>
       {title && (
@@ -39,16 +65,49 @@ const stageTone: Record<Stage, string> = {
   Production: "bg-teal text-primary-foreground",
 };
 export function StageBadge({ stage }: { stage: Stage }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", stageTone[stage])}>{stage}</span>;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+        stageTone[stage],
+      )}
+    >
+      {stage}
+    </span>
+  );
 }
 
-export function Pill({ tone = "muted", children }: { tone?: "muted" | "blue" | "teal" | "violet" | "warn" | "danger"; children: ReactNode }) {
-  const t = { muted: "bg-muted text-muted-foreground", blue: "bg-blue-soft text-primary", teal: "bg-teal-soft text-teal", violet: "bg-violet-soft text-violet", warn: "bg-warning-soft text-warning", danger: "bg-danger-soft text-destructive" }[tone];
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", t)}>{children}</span>;
+export function Pill({
+  tone = "muted",
+  children,
+}: {
+  tone?: "muted" | "blue" | "teal" | "violet" | "warn" | "danger";
+  children: ReactNode;
+}) {
+  const t = {
+    muted: "bg-muted text-muted-foreground",
+    blue: "bg-blue-soft text-primary",
+    teal: "bg-teal-soft text-teal",
+    violet: "bg-violet-soft text-violet",
+    warn: "bg-warning-soft text-warning",
+    danger: "bg-danger-soft text-destructive",
+  }[tone];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+        t,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function RiskPill({ risk }: { risk: "Low" | "Medium" | "High" }) {
-  return <Pill tone={risk === "High" ? "danger" : risk === "Medium" ? "warn" : "teal"}>{risk} risk</Pill>;
+  return (
+    <Pill tone={risk === "High" ? "danger" : risk === "Medium" ? "warn" : "teal"}>{risk} risk</Pill>
+  );
 }
 
 export function SampleTag({ children = "Sample data" }: { children?: ReactNode }) {
@@ -72,8 +131,20 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 export function Meter({ value, threshold }: { value: number; threshold?: number }) {
   return (
     <div className="relative h-2 w-full rounded-full bg-muted">
-      <div className={cn("h-2 rounded-full", threshold && value < threshold ? "bg-warning" : "bg-teal")} style={{ width: `${value}%` }} />
-      {threshold && <div className="absolute -top-1 h-4 w-0.5 bg-navy" style={{ left: `${threshold}%` }} title={`Threshold ${threshold}%`} />}
+      <div
+        className={cn(
+          "h-2 rounded-full",
+          threshold && value < threshold ? "bg-warning" : "bg-teal",
+        )}
+        style={{ width: `${value}%` }}
+      />
+      {threshold && (
+        <div
+          className="absolute -top-1 h-4 w-0.5 bg-navy"
+          style={{ left: `${threshold}%` }}
+          title={`Threshold ${threshold}%`}
+        />
+      )}
     </div>
   );
 }
@@ -89,5 +160,11 @@ export function PlannedSection({ purpose, planned }: { purpose: string; planned:
         ))}
       </ul>
     </Panel>
+  );
+}
+
+export function RunPill({ run }: { run: "Running" | "Paused" | "Stopped" }) {
+  return (
+    <Pill tone={run === "Running" ? "teal" : run === "Paused" ? "warn" : "danger"}>{run}</Pill>
   );
 }

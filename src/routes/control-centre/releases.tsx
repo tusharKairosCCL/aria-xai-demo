@@ -12,7 +12,7 @@ import { seo } from "@/lib/seo";
 export const Route = createFileRoute("/control-centre/releases")({ head: () => seo("Releases", "Version-pinned bundles, staged rollout, canary, health checks and rollback."), component: Releases });
 
 const TOOLS = [
-  { name: "Policy API (sample)", live: true }, { name: "Payments API (sample)", live: true }, { name: "Email MCP (sample)", live: false }, { name: "Risk MCP (sample)", live: true },
+  { name: "eligibility_271 (sample)", live: true }, { name: "ehr_fhir · read (sample)", live: true }, { name: "clearinghouse_837 · submit (sample)", live: false }, { name: "velora_billing_api (sample)", live: true },
 ];
 
 function Releases() {

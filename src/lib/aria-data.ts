@@ -1,13 +1,30 @@
-// SAMPLE DATA — illustrative only. No real integrations, deployments or users.
+// SAMPLE DATA — illustrative only. No real integrations, deployments, organisations or people.
+// Sample story: Halden Health System (Healthcare RCM) and Velora Mobile (Telecom), both fictional.
 // "builder" is the Kairos solution engineer: builds agents outside this UI, proposes rule changes.
 export type Role = "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
-export type WorkspaceId = "all" | "claims" | "risk" | "finance";
-// Illustrative workspace scopes for the seeded prototype records.
-export const SAMPLE_WORKSPACES: { id: WorkspaceId; name: string; teammateIds?: string[] }[] = [
-  { id: "all", name: "All sample workspaces" },
-  { id: "claims", name: "Claims Operations", teammateIds: ["tm-claims", "tm-care"] },
-  { id: "risk", name: "Risk & Compliance", teammateIds: ["tm-kyc", "tm-supply"] },
-  { id: "finance", name: "Finance Operations", teammateIds: ["tm-ap", "tm-refund", "tm-dispute"] },
+export type WorkspaceId = "all" | "rcm" | "telecom";
+export const SAMPLE_WORKSPACES: {
+  id: WorkspaceId;
+  name: string;
+  org?: string;
+  bundle?: string;
+  teammateIds?: string[];
+}[] = [
+  { id: "all", name: "All workspaces" },
+  {
+    id: "rcm",
+    name: "Healthcare RCM",
+    org: "Halden Health System",
+    bundle: "rcm-us-2026.11.3",
+    teammateIds: ["tm-claims", "tm-eligibility", "tm-denials", "tm-appeals"],
+  },
+  {
+    id: "telecom",
+    name: "Telecom",
+    org: "Velora Mobile",
+    bundle: "telco-2026.11.1",
+    teammateIds: ["tm-sales", "tm-billing", "tm-fault"],
+  },
 ];
 export const ROLES: Record<
   Role,
@@ -15,32 +32,32 @@ export const ROLES: Record<
 > = {
   supervisor: {
     label: "Agent Supervisor",
-    person: "Sam Okafor",
-    initials: "SO",
+    person: "Carlos Reyes",
+    initials: "CR",
     blurb: "Watches live agents; pauses them or lowers their autonomy",
   },
   operator: {
     label: "Platform Operator",
-    person: "Priya Raman",
-    initials: "PR",
+    person: "Ryan Brooks",
+    initials: "RB",
     blurb: "Promotes releases, runs health checks, rolls back",
   },
   reviewer: {
     label: "Domain Expert / Reviewer",
-    person: "Dr. Omar Haddad",
-    initials: "OH",
-    blurb: "Reviews changes, approves or requests changes",
+    person: "Dr. Michael Grant",
+    initials: "MG",
+    blurb: "Reviews rule, procedure, policy and autonomy changes",
   },
   compliance: {
     label: "Compliance Officer",
-    person: "Lena Fischer",
-    initials: "LF",
+    person: "Linda Tran",
+    initials: "LT",
     blurb: "Owns policies, incidents and audit",
   },
   builder: {
     label: "Solution Engineer",
-    person: "Maya Chen",
-    initials: "MC",
+    person: "Jessica Moore",
+    initials: "JM",
     blurb: "Builds agents outside this UI; proposes rule changes",
   },
 };
@@ -55,104 +72,121 @@ export const LIFECYCLE = [
 ] as const;
 export type Stage = (typeof LIFECYCLE)[number];
 
+/** Adoption stages, lowest autonomy first. */
+export const AUTONOMY = ["Shadow", "Copilot", "Bounded Autopilot", "Teammate"] as const;
+export type Autonomy = (typeof AUTONOMY)[number];
+
 export type Teammate = {
   id: string;
   name: string;
   outcome: string;
   stage: Stage;
-  autonomy: "Copilot" | "Supervised" | "Autonomous";
+  autonomy: Autonomy;
   owner: string;
   version: string;
   readiness: number;
   updated: string;
   taskmates: number;
+  /** Sample figures for the last 7 days. */
+  sample: { decisions: number; escalated: number; agreement: number; blocks: number };
 };
 export const TEAMMATES: Teammate[] = [
   {
     id: "tm-claims",
-    name: "Claims Resolution Teammate",
-    outcome: "Resolve motor claims under £5k within 48h",
-    stage: "Draft",
+    name: "Claims Teammate",
+    outcome: "Clean claims, submitted first time",
+    stage: "Production",
     autonomy: "Copilot",
-    owner: "Maya Chen",
-    version: "0.4.0-draft",
-    readiness: 72,
-    updated: "12 min ago",
-    taskmates: 5,
-  },
-  {
-    id: "tm-kyc",
-    name: "KYC Onboarding Teammate",
-    outcome: "Complete retail KYC with zero policy breaches",
-    stage: "In review",
-    autonomy: "Copilot",
-    owner: "Maya Chen",
-    version: "1.2.0-rc1",
-    readiness: 88,
-    updated: "1 h ago",
-    taskmates: 4,
-  },
-  {
-    id: "tm-ap",
-    name: "Invoice Exceptions Teammate",
-    outcome: "Clear AP exceptions under 3 days",
-    stage: "Approved",
-    autonomy: "Supervised",
-    owner: "Leo Martins",
-    version: "2.0.0",
+    owner: "Kairos engineering",
+    version: "1.1.0",
     readiness: 91,
-    updated: "Yesterday",
-    taskmates: 6,
-  },
-  {
-    id: "tm-supply",
-    name: "Supplier Risk Teammate",
-    outcome: "Flag tier-1 supplier risk within 24h",
-    stage: "Staged",
-    autonomy: "Supervised",
-    owner: "Aiko Tan",
-    version: "1.5.1",
-    readiness: 93,
     updated: "2 d ago",
-    taskmates: 3,
+    taskmates: 4,
+    sample: { decisions: 4112, escalated: 11, agreement: 95.8, blocks: 2 },
   },
   {
-    id: "tm-care",
-    name: "Care Plan Teammate",
-    outcome: "Prepare care plans for clinician sign-off",
+    id: "tm-eligibility",
+    name: "Eligibility Teammate",
+    outcome: "Verify coverage before the visit",
+    stage: "Production",
+    autonomy: "Copilot",
+    owner: "Kairos engineering",
+    version: "2.3.0",
+    readiness: 96,
+    updated: "1 w ago",
+    taskmates: 2,
+    sample: { decisions: 9870, escalated: 4, agreement: 96.4, blocks: 0 },
+  },
+  {
+    id: "tm-denials",
+    name: "Denial Prevention Teammate",
+    outcome: "Catch prior-auth and coding gaps before submission",
     stage: "Canary",
     autonomy: "Copilot",
-    owner: "Leo Martins",
-    version: "3.1.0",
-    readiness: 95,
+    owner: "Kairos engineering",
+    version: "0.9.0",
+    readiness: 88,
+    updated: "6 h ago",
+    taskmates: 3,
+    sample: { decisions: 212, escalated: 14, agreement: 93.1, blocks: 1 },
+  },
+  {
+    id: "tm-appeals",
+    name: "Appeals Teammate",
+    outcome: "Draft appeals with the right evidence attached",
+    stage: "Staged",
+    autonomy: "Shadow",
+    owner: "Kairos engineering",
+    version: "0.6.0",
+    readiness: 86,
+    updated: "Yesterday",
+    taskmates: 3,
+    sample: { decisions: 0, escalated: 0, agreement: 0, blocks: 0 },
+  },
+  {
+    id: "tm-sales",
+    name: "B2C Sales Teammate",
+    outcome: "Match subscribers to the right plan and close the sale",
+    stage: "Production",
+    autonomy: "Copilot",
+    owner: "Kairos engineering",
+    version: "1.4.0",
+    readiness: 93,
     updated: "3 d ago",
     taskmates: 4,
+    sample: { decisions: 6340, escalated: 9, agreement: 94.2, blocks: 3 },
   },
   {
-    id: "tm-refund",
-    name: "Refund Desk Teammate",
-    outcome: "Process refunds under policy within SLA",
-    stage: "Production",
-    autonomy: "Supervised",
-    owner: "Aiko Tan",
-    version: "4.2.3",
-    readiness: 97,
-    updated: "1 w ago",
-    taskmates: 5,
+    id: "tm-billing",
+    name: "Billing Dispute Teammate",
+    outcome: "Resolve billing disputes within policy",
+    stage: "Canary",
+    autonomy: "Copilot",
+    owner: "Kairos engineering",
+    version: "0.8.2",
+    readiness: 87,
+    updated: "9 h ago",
+    taskmates: 3,
+    sample: { decisions: 388, escalated: 17, agreement: 92.5, blocks: 0 },
   },
   {
-    id: "tm-dispute",
-    name: "Card Dispute Teammate",
-    outcome: "Triage chargebacks to resolution path",
-    stage: "Production",
-    autonomy: "Supervised",
-    owner: "Maya Chen",
-    version: "2.8.0",
-    readiness: 96,
-    updated: "2 w ago",
-    taskmates: 4,
+    id: "tm-fault",
+    name: "Network Fault Triage Teammate",
+    outcome: "Route network faults to the right team with the evidence",
+    stage: "Approved",
+    autonomy: "Shadow",
+    owner: "Kairos engineering",
+    version: "0.3.0",
+    readiness: 85,
+    updated: "2 d ago",
+    taskmates: 2,
+    sample: { decisions: 0, escalated: 0, agreement: 0, blocks: 0 },
   },
 ];
+
+export function workspaceOf(teammateId: string) {
+  return SAMPLE_WORKSPACES.find((w) => w.teammateIds?.includes(teammateId));
+}
 
 export type Taskmate = {
   id: string;
@@ -251,7 +285,7 @@ export const ENGINES = [
   {
     slug: "cognitive-core",
     name: "Cognitive Core",
-    short: "Reasoning & decision records",
+    short: "Neuro-Symbolic Engine",
     color: "primary",
     summary: "14 reasoning policies · 3 decision record templates",
     metric: "100% external actions recorded",
@@ -259,7 +293,7 @@ export const ENGINES = [
   {
     slug: "motivation-engine",
     name: "Motivation Engine",
-    short: "Goals, priorities & outcomes",
+    short: "Process Mining + IRL",
     color: "teal",
     summary: "22 goal definitions · 6 priority schemes",
     metric: "8 outcome KPIs tracked",
@@ -267,7 +301,7 @@ export const ENGINES = [
   {
     slug: "knowledge-fabric",
     name: "Knowledge Fabric",
-    short: "Sources, retrieval & memory",
+    short: "Symbolic Memory",
     color: "violet",
     summary: "31 sources · 4 memory scopes",
     metric: "98.2% source freshness",
@@ -275,7 +309,7 @@ export const ENGINES = [
   {
     slug: "swarm-orchestrator",
     name: "Swarm Orchestrator",
-    short: "Taskmate delegation & flow",
+    short: "Execution & Collaboration",
     color: "primary",
     summary: "47 Taskmates · 12 workflow templates",
     metric: "0 unresolved handoffs",
@@ -283,7 +317,7 @@ export const ENGINES = [
   {
     slug: "anthropomorphic-interface",
     name: "Anthropomorphic Interface",
-    short: "Persona, tone & channels",
+    short: "Digital Human Avatars",
     color: "teal",
     summary: "9 personas · 4 channels",
     metric: "3 accessibility profiles",
@@ -291,7 +325,7 @@ export const ENGINES = [
   {
     slug: "governance-sentinel",
     name: "Governance Sentinel",
-    short: "Policy, autonomy & audit",
+    short: "Security & Auditability",
     color: "violet",
     summary: "58 hard rules · 11 checkpoint policies",
     metric: "0 open violations",
@@ -374,66 +408,127 @@ export const RECENT_CHANGES = [
   },
 ];
 
-export type Review = {
+export type ApprovalKind =
+  "Rule change" | "Learned procedure" | "Policy change" | "Autonomy change";
+export type ApprovalStatus = "Awaiting review" | "Changes requested" | "Approved";
+export type Approval = {
   id: string;
+  kind: ApprovalKind;
   title: string;
-  teammate: string;
+  /** Agent or rule the change is about. */
+  subject: string;
+  workspace: Exclude<WorkspaceId, "all">;
   author: string;
-  from: string;
-  to: string;
-  submitted: string;
-  status: "Awaiting review" | "Changes requested" | "Approved";
-  risk: "Low" | "Medium" | "High";
   assignee: string;
+  submitted: string;
+  status: ApprovalStatus;
+  risk: "Low" | "Medium" | "High";
+  /** Why the change is proposed: a citation, evidence or a request reason. */
+  basis: string;
+  /** What changes if it is approved. */
+  impact: string;
+  diff: { t: " " | "+" | "-"; s: string }[];
 };
-export const REVIEWS: Review[] = [
+export const APPROVALS: Approval[] = [
   {
-    id: "RV-1042",
-    title: "KYC Onboarding 1.2.0-rc1",
-    teammate: "KYC Onboarding Teammate",
-    author: "Maya Chen",
-    from: "1.1.4",
-    to: "1.2.0-rc1",
+    id: "AP-2041",
+    kind: "Rule change",
+    title: "PA-12 · add MRI codes to Calloway prior-auth list",
+    subject: "Rule PA-12",
+    workspace: "rcm",
+    author: "Jessica Moore",
+    assignee: "Dr. Michael Grant",
     submitted: "1 h ago",
     status: "Awaiting review",
     risk: "High",
-    assignee: "Dr. Omar Haddad",
+    basis: "Calloway Health Plan bulletin (fictional), effective 1 Jan 2027",
+    impact: "Replay: 31 of 1,200 past decisions change outcome (sample)",
+    diff: [
+      { t: " ", s: "rule: PA-12 prior_auth_required" },
+      { t: " ", s: "payer: calloway_health_plan" },
+      { t: "-", s: "codes: [72141, 72148, 73721]" },
+      { t: "+", s: "codes: [72141, 72148, 73721, 70551, 70552, 70553]" },
+      { t: "+", s: "effective_from: 2027-01-01" },
+      { t: " ", s: "cite: calloway-bulletin-2026-11" },
+    ],
   },
   {
-    id: "RV-1039",
-    title: "Invoice Exceptions 2.0.0",
-    teammate: "Invoice Exceptions Teammate",
-    author: "Leo Martins",
-    from: "1.9.2",
-    to: "2.0.0",
+    id: "AP-2038",
+    kind: "Learned procedure",
+    title: "PA-14 · check retro-auth before appealing a CO-197 denial",
+    subject: "Claims Teammate",
+    workspace: "rcm",
+    author: "Jessica Moore",
+    assignee: "Dr. Michael Grant",
     submitted: "Yesterday",
-    status: "Approved",
+    status: "Awaiting review",
     risk: "Medium",
-    assignee: "Dr. Omar Haddad",
+    basis: "Motivation Engine: billers did this in 212 of 260 CO-197 cases (sample)",
+    impact: "Claims Teammate requests retro-auth instead of appealing when the window is open",
+    diff: [
+      { t: " ", s: "when: denial.code == CO-197" },
+      { t: "+", s: "first: check retro_auth_window(payer, date_of_service)" },
+      { t: "+", s: "if open: request_retro_auth   # instead of appeal" },
+      { t: " ", s: "else: draft_appeal" },
+      { t: "+", s: "source: motivation-engine/pattern-0042" },
+    ],
   },
   {
-    id: "RV-1036",
-    title: "Fraud Signals Taskmate 3.0.0",
-    teammate: "Taskmate",
-    author: "Aiko Tan",
-    from: "2.4.0",
-    to: "3.0.0",
+    id: "AP-2035",
+    kind: "Autonomy change",
+    title: "Eligibility Teammate · Copilot → Bounded Autopilot",
+    subject: "Eligibility Teammate",
+    workspace: "rcm",
+    author: "Carlos Reyes",
+    assignee: "Dr. Michael Grant",
     submitted: "2 d ago",
-    status: "Changes requested",
-    risk: "Medium",
-    assignee: "Dr. Omar Haddad",
-  },
-  {
-    id: "RV-1031",
-    title: "Claims Resolution 0.4.0",
-    teammate: "Claims Resolution Teammate",
-    author: "Maya Chen",
-    from: "0.3.2",
-    to: "0.4.0",
-    submitted: "3 d ago",
     status: "Awaiting review",
     risk: "High",
-    assignee: "Dr. Omar Haddad",
+    basis: "96.4% agreement with billing specialists over 30 days (sample)",
+    impact: "Acts on its own when every check passes; escalates otherwise",
+    diff: [
+      { t: "-", s: "autonomy: Copilot" },
+      { t: "+", s: "autonomy: Bounded Autopilot" },
+      { t: " ", s: "checkpoints: unchanged" },
+    ],
+  },
+  {
+    id: "AP-2031",
+    kind: "Policy change",
+    title: "issue_credit · risk tier Medium → High",
+    subject: "Risk tiers",
+    workspace: "telecom",
+    author: "Linda Tran",
+    assignee: "Dr. Michael Grant",
+    submitted: "3 d ago",
+    status: "Approved",
+    risk: "Medium",
+    basis: "Credits above plan value need a person to approve",
+    impact: "Billing Dispute Teammate pauses for approval before any credit",
+    diff: [
+      { t: " ", s: "action: issue_credit" },
+      { t: "-", s: "risk_tier: Medium" },
+      { t: "+", s: "risk_tier: High   # always needs a human checkpoint" },
+    ],
+  },
+  {
+    id: "AP-2029",
+    kind: "Rule change",
+    title: "TEL-07 · raise auto-credit limit",
+    subject: "Rule TEL-07",
+    workspace: "telecom",
+    author: "Jessica Moore",
+    assignee: "Dr. Michael Grant",
+    submitted: "4 d ago",
+    status: "Changes requested",
+    risk: "Medium",
+    basis: "Velora billing policy v4 (fictional)",
+    impact: "Replay: 58 of 900 past disputes change outcome (sample)",
+    diff: [
+      { t: " ", s: "rule: TEL-07 auto_credit_limit" },
+      { t: "-", s: "limit_usd: 25.00" },
+      { t: "+", s: "limit_usd: 40.00" },
+    ],
   },
 ];
 

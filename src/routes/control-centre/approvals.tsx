@@ -1,61 +1,91 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { MessageSquare, Lock } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Lock, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader, Panel, Pill, RiskPill, SampleTag } from "@/components/aria/ui";
-import { REVIEWS, ROLES, type Review } from "@/lib/aria-data";
+import {
+  APPROVALS,
+  AUTONOMY,
+  ROLES,
+  SAMPLE_WORKSPACES,
+  TEAMMATES,
+  type Approval,
+  type ApprovalKind,
+  type ApprovalStatus,
+  type Autonomy,
+} from "@/lib/aria-data";
 import { useApp } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/control-centre/approvals")({
   validateSearch: (search: Record<string, unknown>) => ({
-    reviewId: typeof search.reviewId === "string" ? search.reviewId : undefined,
+    reviewId: typeof search["reviewId"] === "string" ? search["reviewId"] : undefined,
   }),
   head: () =>
     seo(
       "Approvals",
-      "Review changes, pin comments and approve or request changes with separation of duties.",
+      "Review rule, learned-procedure, policy and autonomy changes. The approver must differ from the author.",
     ),
-  component: Reviews,
+  component: Approvals,
 });
 
-const DIFF = [
-  { t: " ", s: "section: governance" },
-  { t: "-", s: "  autonomy: Supervised" },
-  { t: "+", s: "  autonomy: Copilot" },
-  { t: " ", s: "workflow:" },
-  { t: " ", s: "  - taskmate: Identity Verification@1.0.4" },
-  { t: "+", s: "  - checkpoint: Senior KYC Analyst (SLA 4h)" },
-  { t: "+", s: "    required_for: risk >= High" },
-  { t: " ", s: "rules:" },
-  { t: "-", s: "  R-07: IF pep_match THEN escalate" },
-  { t: "+", s: "  R-07: IF pep_match OR sanctions_hit THEN escalate(compliance)" },
+const KINDS: ApprovalKind[] = [
+  "Rule change",
+  "Learned procedure",
+  "Policy change",
+  "Autonomy change",
 ];
+const STATUS_TONE: Record<ApprovalStatus, "blue" | "warn" | "teal"> = {
+  "Awaiting review": "blue",
+  "Changes requested": "warn",
+  Approved: "teal",
+};
 
-function Reviews() {
+function Approvals() {
   const { reviewId } = Route.useSearch();
-  const { role } = useApp();
+  const { role, workspace, requests, setAutonomy } = useApp();
   const me = ROLES[role].person;
-  const [items, setItems] = useState<Review[]>(REVIEWS);
-  const [filter, setFilter] = useState<"all" | Review["status"]>("all");
-  const [selId, setSelId] = useState(reviewId ?? REVIEWS[0]!.id);
+  const [decided, setDecided] = useState<Record<string, ApprovalStatus>>({});
+  const items = useMemo(
+    () =>
+      [...requests, ...APPROVALS]
+        .map((a) => ({ ...a, status: decided[a.id] ?? a.status }))
+        .filter((a) => workspace === "all" || a.workspace === workspace),
+    [requests, decided, workspace],
+  );
+  const [kind, setKind] = useState<"all" | ApprovalKind>("all");
+  const [selId, setSelId] = useState(reviewId ?? items[0]?.id);
   useEffect(() => {
-    if (reviewId && items.some((item) => item.id === reviewId)) setSelId(reviewId);
+    if (reviewId && items.some((i) => i.id === reviewId)) setSelId(reviewId);
   }, [reviewId, items]);
-  const [comments, setComments] = useState<{ line: number; who: string; text: string }[]>([
-    { line: 6, who: "Dr. Omar Haddad", text: "Confirm SLA aligns with compliance policy CP-12." },
+  const [comments, setComments] = useState<
+    { id: string; line: number; who: string; text: string }[]
+  >([
+    {
+      id: "AP-2041",
+      line: 3,
+      who: "Dr. Michael Grant",
+      text: "Check 70553 also needs the contrast modifier.",
+    },
   ]);
   const [pinLine, setPinLine] = useState<number | null>(null);
   const [text, setText] = useState("");
-  const sel = items.find((i) => i.id === selId)!;
-  const isAuthor = sel.author === me;
-  const canDecide = role === "reviewer" && !isAuthor && sel.status === "Awaiting review";
-  const decide = (status: Review["status"]) => {
-    setItems(items.map((i) => (i.id === sel.id ? { ...i, status } : i)));
-    toast.success(`${sel.id}: ${status} (simulated)`);
+  const [note, setNote] = useState("");
+  const shown = items.filter((i) => kind === "all" || i.kind === kind);
+  const sel = items.find((i) => i.id === selId) ?? shown[0];
+
+  const decide = (a: Approval, status: ApprovalStatus) => {
+    setDecided((d) => ({ ...d, [a.id]: status }));
+    setNote("");
+    if (status === "Approved" && a.kind === "Autonomy change") {
+      const agent = TEAMMATES.find((t) => t.name === a.subject);
+      const target = a.diff.find((d) => d.t === "+")?.s.replace("autonomy: ", "") as Autonomy;
+      if (agent && AUTONOMY.includes(target)) setAutonomy(agent.id, target);
+    }
+    toast.success(`${a.id}: ${status} (simulated)`);
   };
 
   return (
@@ -63,153 +93,183 @@ function Reviews() {
       <PageHeader
         eyebrow="Control Centre"
         title="Approvals"
-        desc="Domain experts review versioned changes. Authors cannot approve their own work."
+        desc="Rule, learned-procedure, policy and autonomy changes wait here for a domain expert. Nobody approves their own change."
         actions={<SampleTag />}
       />
-      <div className="grid gap-6 p-8 xl:grid-cols-[340px_1fr]">
+      <div className="grid gap-6 p-8 xl:grid-cols-[360px_1fr]">
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1">
-            {(["all", "Awaiting review", "Changes requested", "Approved"] as const).map((f) => (
+            {(["all", ...KINDS] as const).map((k) => (
               <button
-                key={f}
-                onClick={() => setFilter(f)}
+                key={k}
+                onClick={() => setKind(k)}
                 className={cn(
                   "rounded-full border px-2.5 py-1 text-xs",
-                  filter === f
-                    ? "border-primary bg-blue-soft text-primary"
-                    : "text-muted-foreground",
+                  kind === k ? "border-primary bg-blue-soft text-primary" : "text-muted-foreground",
                 )}
               >
-                {f === "all" ? "All" : f}
+                {k === "all" ? "All" : k}
               </button>
             ))}
           </div>
-          {items
-            .filter((i) => filter === "all" || i.status === filter)
-            .map((i) => (
-              <button
-                key={i.id}
-                onClick={() => setSelId(i.id)}
-                className={cn(
-                  "w-full rounded-lg border bg-card p-3 text-left",
-                  selId === i.id && "border-primary ring-1 ring-primary",
-                )}
-              >
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{i.id}</span>
-                  <span>{i.submitted}</span>
-                </div>
-                <div className="mt-1 text-sm font-medium">{i.title}</div>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  <Pill
-                    tone={
-                      i.status === "Approved"
-                        ? "teal"
-                        : i.status === "Changes requested"
-                          ? "warn"
-                          : "blue"
-                    }
-                  >
-                    {i.status}
-                  </Pill>
-                  <RiskPill risk={i.risk} />
-                </div>
-              </button>
-            ))}
-        </div>
-        <div className="space-y-4">
-          <Panel
-            title={
-              <span>
-                {sel.title}{" "}
-                <span className="font-mono text-xs text-muted-foreground">
-                  {sel.from} → {sel.to}
+          {shown.length === 0 && (
+            <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+              Nothing to review here.
+            </p>
+          )}
+          {shown.map((i) => (
+            <button
+              key={i.id}
+              onClick={() => {
+                setSelId(i.id);
+                setPinLine(null);
+              }}
+              className={cn(
+                "w-full rounded-lg border bg-card p-3 text-left",
+                sel?.id === i.id && "border-primary ring-1 ring-primary",
+              )}
+            >
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>
+                  {i.id} · {i.kind}
                 </span>
-              </span>
-            }
-            action={<span className="text-xs text-muted-foreground">Author: {sel.author}</span>}
-          >
-            <div className="overflow-hidden rounded-md border font-mono text-xs">
-              {DIFF.map((d, n) => (
-                <div key={n}>
-                  <div
-                    onClick={() => setPinLine(n)}
-                    className={cn(
-                      "group flex cursor-pointer",
-                      d.t === "+" && "bg-teal-soft",
-                      d.t === "-" && "bg-danger-soft",
-                    )}
-                  >
-                    <span className="w-10 shrink-0 select-none border-r px-2 text-right text-muted-foreground">
-                      {n + 1}
-                    </span>
-                    <span className="w-5 text-center">{d.t}</span>
-                    <span className="flex-1 whitespace-pre">{d.s}</span>
-                    <MessageSquare className="mr-2 mt-0.5 h-3.5 w-3.5 opacity-0 group-hover:opacity-60" />
-                  </div>
-                  {comments
-                    .filter((c) => c.line === n)
-                    .map((c, k) => (
-                      <div
-                        key={k}
-                        className="border-y bg-warning-soft px-12 py-2 font-sans text-xs"
-                      >
-                        <b>{c.who}</b>: {c.text}
-                      </div>
-                    ))}
-                  {pinLine === n && (
-                    <div className="space-y-2 border-y bg-muted p-3 font-sans">
-                      <Textarea
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        placeholder={`Pin a comment to line ${n + 1}`}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          disabled={!text}
-                          onClick={() => {
-                            setComments([...comments, { line: n, who: me, text }]);
-                            setText("");
-                            setPinLine(null);
-                          }}
-                        >
-                          Pin comment
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setPinLine(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Panel>
-          <Panel title="Decision">
-            {role !== "reviewer" ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Lock className="h-4 w-4" />
-                Only Domain Expert / Reviewer can decide. Switch role to review.
-              </p>
-            ) : isAuthor ? (
-              <p className="text-sm text-destructive">
-                You authored this change — separation of duties prevents self-approval.
-              </p>
-            ) : sel.status !== "Awaiting review" ? (
-              <p className="text-sm text-muted-foreground">Decision recorded: {sel.status}.</p>
-            ) : (
-              <div className="flex gap-2">
-                <Button disabled={!canDecide} onClick={() => decide("Approved")}>
-                  Approve
-                </Button>
-                <Button variant="outline" onClick={() => decide("Changes requested")}>
-                  Request changes
-                </Button>
+                <span>{i.submitted}</span>
               </div>
-            )}
-          </Panel>
+              <div className="mt-1 text-sm font-medium">{i.title}</div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                <Pill tone={STATUS_TONE[i.status]}>{i.status}</Pill>
+                <RiskPill risk={i.risk} />
+                <Pill>{SAMPLE_WORKSPACES.find((w) => w.id === i.workspace)?.name}</Pill>
+              </div>
+            </button>
+          ))}
         </div>
+        {sel && (
+          <div className="space-y-4">
+            <Panel
+              title={
+                <span>
+                  {sel.title}{" "}
+                  <span className="font-mono text-xs text-muted-foreground">{sel.id}</span>
+                </span>
+              }
+              action={
+                <span className="text-xs text-muted-foreground">
+                  Proposed by {sel.author} · assigned to {sel.assignee}
+                </span>
+              }
+            >
+              <dl className="mb-4 grid gap-3 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Why</dt>
+                  <dd>{sel.basis}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Impact if approved</dt>
+                  <dd>{sel.impact}</dd>
+                </div>
+              </dl>
+              <div className="overflow-hidden rounded-md border font-mono text-xs">
+                {sel.diff.map((d, n) => (
+                  <div key={n}>
+                    <div
+                      onClick={() => setPinLine(n)}
+                      className={cn(
+                        "group flex cursor-pointer",
+                        d.t === "+" && "bg-teal-soft",
+                        d.t === "-" && "bg-danger-soft",
+                      )}
+                    >
+                      <span className="w-10 shrink-0 select-none border-r px-2 text-right text-muted-foreground">
+                        {n + 1}
+                      </span>
+                      <span className="w-5 text-center">{d.t}</span>
+                      <span className="flex-1 whitespace-pre">{d.s}</span>
+                      <MessageSquare className="mr-2 mt-0.5 h-3.5 w-3.5 opacity-0 group-hover:opacity-60" />
+                    </div>
+                    {comments
+                      .filter((c) => c.id === sel.id && c.line === n)
+                      .map((c, k) => (
+                        <div
+                          key={k}
+                          className="border-y bg-warning-soft px-12 py-2 font-sans text-xs"
+                        >
+                          <b>{c.who}</b>: {c.text}
+                        </div>
+                      ))}
+                    {pinLine === n && (
+                      <div className="space-y-2 border-y bg-muted p-3 font-sans">
+                        <Textarea
+                          value={text}
+                          onChange={(e) => setText(e.target.value)}
+                          placeholder={`Pin a comment to line ${n + 1}`}
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={!text}
+                            onClick={() => {
+                              setComments([...comments, { id: sel.id, line: n, who: me, text }]);
+                              setText("");
+                              setPinLine(null);
+                            }}
+                          >
+                            Pin comment
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setPinLine(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {sel.kind === "Autonomy change" && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Lowering autonomy or pausing an agent is instant in{" "}
+                  <Link to="/agents" className="text-primary hover:underline">
+                    Agent Space
+                  </Link>
+                  ; only raising it comes here.
+                </p>
+              )}
+            </Panel>
+            <Panel title="Decision">
+              {sel.status !== "Awaiting review" ? (
+                <p className="text-sm text-muted-foreground">Decision recorded: {sel.status}.</p>
+              ) : sel.author === me ? (
+                <p className="flex items-center gap-2 text-sm text-destructive">
+                  <Lock className="h-4 w-4" />
+                  You proposed this change, so you can't approve it. {sel.assignee} decides.
+                </p>
+              ) : sel.assignee !== me ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Lock className="h-4 w-4" />
+                  Assigned to {sel.assignee}. Switch persona to Domain Expert / Reviewer to decide.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <Textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Note (required to request changes)"
+                  />
+                  <div className="flex gap-2">
+                    <Button onClick={() => decide(sel, "Approved")}>Approve</Button>
+                    <Button
+                      variant="outline"
+                      disabled={!note.trim()}
+                      onClick={() => decide(sel, "Changes requested")}
+                    >
+                      Request changes
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </Panel>
+          </div>
+        )}
       </div>
     </div>
   );

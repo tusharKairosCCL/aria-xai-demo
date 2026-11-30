@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/app-state";
 import {
+  APPROVALS,
   ENGINES,
-  REVIEWS,
   ROLES,
   SAMPLE_WORKSPACES,
   TEAMMATES,
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { role, setRole, theme, toggleTheme, workspace, setWorkspace } = useApp();
+  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests } = useApp();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const experience: ExperienceId = experienceForPath(path);
@@ -81,14 +81,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const pendingReviews = REVIEWS.filter(
+  const pendingReviews = [...requests, ...APPROVALS].filter(
     (review) =>
       review.status === "Awaiting review" &&
       (review.assignee === ROLES[role].person || review.author === ROLES[role].person) &&
-      (workspace === "all" ||
-        TEAMMATES.some(
-          (teammate) => teammate.name === review.teammate && isInWorkspace(workspace, teammate.id),
-        )),
+      (workspace === "all" || review.workspace === workspace),
   );
   const pendingCount = pendingReviews.length;
   const searchItems = useMemo(
@@ -105,17 +102,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         to: `/agents/core/${x.slug}`,
         keywords: `${x.name} ${x.short}`,
       })),
-      ...REVIEWS.filter(
-        (x) =>
-          workspace === "all" ||
-          TEAMMATES.some(
-            (teammate) => teammate.name === x.teammate && isInWorkspace(workspace, teammate.id),
-          ),
-      ).map((x) => ({
+      ...APPROVALS.filter((x) => workspace === "all" || x.workspace === workspace).map((x) => ({
         label: `${x.id} · ${x.title}`,
-        detail: `Approval · ${x.status}`,
+        detail: `${x.kind} · ${x.status}`,
         to: "/control-centre/approvals",
-        keywords: `${x.id} ${x.title} ${x.teammate} ${x.author}`,
+        keywords: `${x.id} ${x.title} ${x.subject} ${x.author} ${x.kind}`,
       })),
       ...Object.values(EXPERIENCES).flatMap((e) =>
         e.groups.flatMap((g) =>
@@ -340,7 +331,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                       to="/control-centre/approvals"
                       search={{ reviewId: review.id }}
                     >
-                      <span className="font-medium">{review.id} · review awaiting decision</span>
+                      <span className="font-medium">
+                        {review.id} ·{" "}
+                        {review.assignee === ROLES[role].person
+                          ? "waiting for your decision"
+                          : "waiting for review"}
+                      </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {review.title} · Open Approvals
                       </span>

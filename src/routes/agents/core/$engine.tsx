@@ -1,288 +1,413 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader, Panel, Pill, SampleTag, Stat } from "@/components/aria/ui";
 import { BUNDLES, ENGINES } from "@/lib/aria-data";
+import { EXPERIENCES } from "@/lib/nav";
 import { seo } from "@/lib/seo";
 
-type Row = { name: string; detail: string; scope: string; on: boolean };
-const CONTENT: Record<
-  string,
-  { purpose: string; stats: [string, string][]; tabs: { label: string; rows: Row[] }[] }
-> = {
+// Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
+// Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
+
+type Row = { name: string; detail: string; scope: string; status: string };
+type Content = {
+  purpose: string;
+  stats: [string, string][];
+  tabs: { label: string; rows: Row[] }[];
+  changeIn?: { label: string; to: string };
+};
+
+const CONTENT: Record<string, Content> = {
   "cognitive-core": {
     purpose:
-      "Deterministic reasoning policies and decision records. Every external action must reference a Cognitive Core decision record capturing inputs, rules evaluated and outcome.",
+      "Rules as logic constraints, not suggestions. Every decision cites the rule behind it, and nothing leaves the platform without a decision record.",
     stats: [
-      ["Reasoning policies", "14"],
-      ["Decision templates", "3"],
-      ["Records (sample, 7d)", "12,480"],
-      ["External actions unrecorded", "0"],
+      ["Hard rules in force", "42"],
+      ["Thresholds", "18"],
+      ["Decisions cited (7d)", "21,120"],
+      ["Uncited external actions", "0"],
     ],
     tabs: [
       {
-        label: "Reasoning policies",
+        label: "Rules in force",
         rows: [
           {
-            name: "Evidence-first evaluation",
-            detail: "Evaluate all required inputs before any conclusion",
-            scope: "All Teammates",
-            on: true,
+            name: "PA-12 Prior auth required",
+            detail: "Listed codes need a valid prior auth (Calloway)",
+            scope: "Healthcare RCM",
+            status: "Change in review",
           },
           {
-            name: "Threshold decisioning",
-            detail: "Numeric thresholds resolve before discretionary rules",
-            scope: "Finance",
-            on: true,
+            name: "TF-01 Timely filing",
+            detail: "Submit within the payer's filing window",
+            scope: "Healthcare RCM",
+            status: "In force",
           },
           {
-            name: "Conflict resolution order",
-            detail: "Hard rule > policy > preference",
-            scope: "All Teammates",
-            on: true,
+            name: "NPI-03 Rendering provider",
+            detail: "Auth NPI must match the rendering provider",
+            scope: "Healthcare RCM",
+            status: "In force",
+          },
+          {
+            name: "TEL-07 Auto-credit limit",
+            detail: "Credits above the limit need a person",
+            scope: "Telecom",
+            status: "In force",
+          },
+          {
+            name: "TEL-11 Plan eligibility",
+            detail: "Only offer plans the subscriber qualifies for",
+            scope: "Telecom",
+            status: "In force",
           },
         ],
       },
       {
-        label: "Decision record templates",
+        label: "Thresholds",
         rows: [
           {
-            name: "External action record",
-            detail: "Inputs, rules evaluated, outcome, approver",
-            scope: "Required for MCP/API writes",
-            on: true,
+            name: "auth_validity",
+            detail: "Below 0.85 the auth check goes to a person",
+            scope: "Healthcare RCM",
+            status: "0.85",
           },
           {
-            name: "Escalation record",
-            detail: "Trigger, route, SLA",
-            scope: "Escalations",
-            on: true,
+            name: "eligibility_match",
+            detail: "Below 0.90 coverage is re-verified",
+            scope: "Healthcare RCM",
+            status: "0.90",
           },
-          { name: "Abstain record", detail: "Missing inputs and reason", scope: "All", on: false },
+          {
+            name: "dispute_confidence",
+            detail: "Below 0.80 the dispute is escalated",
+            scope: "Telecom",
+            status: "0.80",
+          },
         ],
       },
     ],
+    changeIn: { label: "Control Centre › Rules", to: "/control-centre/rules" },
   },
   "motivation-engine": {
     purpose:
-      "Explicit goals, priorities and outcome KPIs owned by Teammates. Goals are declared, never inferred.",
+      "Discover the happy path from event logs and learn why experts decide the way they do. What it learns is proposed, never applied on its own.",
     stats: [
-      ["Goal definitions", "22"],
-      ["Priority schemes", "6"],
-      ["Outcome KPIs", "8"],
-      ["Conflicting goals", "0"],
+      ["Processes discovered", "3"],
+      ["Cases analysed", "18,600"],
+      ["Patterns proposed", "5"],
+      ["Waiting in Approvals", "1"],
     ],
     tabs: [
       {
-        label: "Goals",
+        label: "Discovered processes",
         rows: [
           {
-            name: "Resolve within SLA",
-            detail: "Target: 48h · weight 0.5",
-            scope: "Claims",
-            on: true,
+            name: "Claim submission",
+            detail: "14,200 cases · happy path in 71%",
+            scope: "Healthcare RCM",
+            status: "Current",
           },
-          { name: "Zero policy breaches", detail: "Hard constraint", scope: "All", on: true },
           {
-            name: "Minimise handoffs",
-            detail: "Target ≤ 2 · weight 0.2",
-            scope: "Service",
-            on: true,
+            name: "Denial follow-up",
+            detail: "3,100 cases · 3 main deviations",
+            scope: "Healthcare RCM",
+            status: "Current",
+          },
+          {
+            name: "Billing dispute",
+            detail: "1,300 cases · happy path in 64%",
+            scope: "Telecom",
+            status: "Current",
           },
         ],
       },
       {
-        label: "Priority schemes",
+        label: "Proposed procedures",
         rows: [
           {
-            name: "Risk-weighted queue",
-            detail: "High risk first, then age",
-            scope: "Claims",
-            on: true,
+            name: "PA-14 Retro-auth before appeal",
+            detail: "Seen in 212 of 260 expert-handled CO-197 denials",
+            scope: "Healthcare RCM",
+            status: "In Approvals",
           },
-          { name: "FIFO", detail: "Strict arrival order", scope: "AP", on: false },
+          {
+            name: "Check NPI before submission",
+            detail: "Seen in 88% of clean resubmissions",
+            scope: "Healthcare RCM",
+            status: "Approved",
+          },
+          {
+            name: "Offer loyalty credit before escalating",
+            detail: "Seen in 61% of resolved disputes",
+            scope: "Telecom",
+            status: "Not proposed",
+          },
         ],
       },
     ],
+    changeIn: { label: "Control Centre › Approvals", to: "/control-centre/approvals" },
   },
   "knowledge-fabric": {
     purpose:
-      "Curated, versioned knowledge sources and memory scopes. Retrieval returns cited passages only from approved sources.",
+      "Connected, sourced knowledge over MCP. No answer without provenance: every fact keeps where it came from and when.",
     stats: [
-      ["Sources", "31"],
-      ["Memory scopes", "4"],
-      ["Freshness", "98.2%"],
-      ["Unapproved sources", "0"],
+      ["Sources", "7"],
+      ["Entities", "18,400"],
+      ["Fresh within SLA", "98.2%"],
+      ["Memories awaiting approval", "2"],
     ],
     tabs: [
       {
         label: "Sources",
         rows: [
           {
-            name: "Motor Policy Wording v12",
-            detail: "PDF · 412 passages · refreshed daily",
-            scope: "Claims",
-            on: true,
+            name: "Calloway payer bulletins",
+            detail: "Ingested 2 h ago · published 25 Nov",
+            scope: "Healthcare RCM",
+            status: "Fresh",
           },
-          { name: "KYC Procedures 2026", detail: "Wiki · 88 pages", scope: "Onboarding", on: true },
           {
-            name: "Supplier Register",
-            detail: "Table · sample connector",
-            scope: "Procurement",
-            on: true,
+            name: "CPT / ICD-10 code sets",
+            detail: "2026 Q4 release",
+            scope: "Healthcare RCM",
+            status: "Fresh",
+          },
+          {
+            name: "EHR (FHIR, read)",
+            detail: "Encounters, orders, notes",
+            scope: "Healthcare RCM",
+            status: "Connected",
+          },
+          {
+            name: "Clearinghouse remits (835)",
+            detail: "Daily",
+            scope: "Healthcare RCM",
+            status: "Sandbox",
+          },
+          {
+            name: "Velora tariff catalogue",
+            detail: "Plans, bundles, promotions",
+            scope: "Telecom",
+            status: "Fresh",
+          },
+          {
+            name: "Velora billing records",
+            detail: "Invoices and adjustments",
+            scope: "Telecom",
+            status: "Connected",
           },
         ],
       },
       {
-        label: "Memory scopes",
+        label: "Memory",
         rows: [
           {
             name: "Case memory",
-            detail: "Retained for case lifetime",
+            detail: "Kept for the life of the case",
             scope: "Per case",
-            on: true,
+            status: "On",
           },
           {
             name: "Customer memory",
-            detail: "90 days, PII-redacted",
-            scope: "Per customer",
-            on: true,
+            detail: "90 days, identifiers masked",
+            scope: "Per patient / subscriber",
+            status: "On",
           },
-          { name: "Session memory", detail: "Cleared on close", scope: "Per session", on: true },
+          {
+            name: "Learned memory",
+            detail: "Needs approval before agents use it",
+            scope: "Per workspace",
+            status: "2 waiting",
+          },
         ],
       },
     ],
+    changeIn: { label: "Control Centre › Integrations & MCP", to: "/control-centre/integrations" },
   },
   "swarm-orchestrator": {
     purpose:
-      "Delegation of work from Teammates to reusable Taskmates through explicit, versioned workflows.",
+      "Manager agents plan and delegate; worker agents execute domain subtasks at scale. Workflows pause for people at critical points.",
     stats: [
-      ["Taskmates", "47"],
-      ["Workflow templates", "12"],
+      ["Runs today", "4,112"],
+      ["Workflows", "7"],
+      ["Waiting at a checkpoint", "23"],
       ["Avg. delegation depth", "2.1"],
-      ["Unresolved handoffs", "0"],
     ],
     tabs: [
       {
-        label: "Delegation policies",
+        label: "Workflows",
         rows: [
           {
-            name: "Max depth 3",
-            detail: "Taskmates cannot delegate beyond depth 3",
-            scope: "All",
-            on: true,
+            name: "Claims Teammate",
+            detail: "Eligibility → Coding → Auth check → checkpoint → submit_claim",
+            scope: "Healthcare RCM",
+            status: "Live",
           },
           {
-            name: "Parallel fan-out ≤ 4",
-            detail: "Limit concurrent branches",
-            scope: "All",
-            on: true,
+            name: "Denial Prevention Teammate",
+            detail: "Auth check → Coding check → flag to biller",
+            scope: "Healthcare RCM",
+            status: "Canary",
+          },
+          {
+            name: "B2C Sales Teammate",
+            detail: "Needs → Plan match → Offer → checkpoint → order",
+            scope: "Telecom",
+            status: "Live",
+          },
+          {
+            name: "Billing Dispute Teammate",
+            detail: "Evidence → Policy check → checkpoint → issue_credit",
+            scope: "Telecom",
+            status: "Canary",
           },
         ],
       },
       {
-        label: "Workflow templates",
+        label: "Checkpoints",
         rows: [
           {
-            name: "Intake → Check → Decide",
-            detail: "Linear 3-stage",
-            scope: "Claims, AP",
-            on: true,
+            name: "Before submit_claim",
+            detail: "Billing specialist approves · escalate after 4 h",
+            scope: "Healthcare RCM",
+            status: "23 waiting",
           },
-          { name: "Parallel verification", detail: "Fan-out / merge", scope: "KYC", on: true },
+          {
+            name: "Before issue_credit",
+            detail: "Care lead approves · High risk",
+            scope: "Telecom",
+            status: "4 waiting",
+          },
         ],
       },
     ],
   },
   "anthropomorphic-interface": {
     purpose:
-      "Persona, tone and channel presentation. Templates are deterministic; persona never alters decisions.",
+      "Text, voice or a digital human for trust-critical conversations. The persona changes how things are said, never what is decided.",
     stats: [
-      ["Personas", "9"],
+      ["Personas", "3"],
       ["Channels", "4"],
-      ["Accessibility profiles", "3"],
-      ["Locales", "6"],
+      ["Conversations (7d)", "2,960"],
+      ["Handed to a person", "7%"],
     ],
     tabs: [
       {
         label: "Personas",
         rows: [
           {
-            name: "Professional & warm",
-            detail: "Formality 4/5 · empathy 4/5",
-            scope: "Service",
-            on: true,
+            name: "Halden billing assistant",
+            detail: "Plain language, patient-facing",
+            scope: "Healthcare RCM",
+            status: "Text",
           },
-          { name: "Clinical & precise", detail: "Formality 5/5", scope: "Healthcare", on: true },
+          {
+            name: "Velora sales assistant",
+            detail: "Friendly, concise",
+            scope: "Telecom",
+            status: "Voice + avatar",
+          },
+          {
+            name: "Velora care assistant",
+            detail: "Calm, apologetic when needed",
+            scope: "Telecom",
+            status: "Text + voice",
+          },
         ],
       },
       {
         label: "Channels",
         rows: [
-          { name: "Web workspace", detail: "Embedded panel", scope: "Internal", on: true },
-          { name: "Email (sample)", detail: "Templated only", scope: "Customer", on: true },
-          { name: "Teams (sample)", detail: "Notifications", scope: "Internal", on: false },
+          { name: "Web chat", detail: "Client's own site", scope: "All", status: "On" },
+          { name: "Voice", detail: "Inbound calls", scope: "Telecom", status: "On" },
+          { name: "Digital human", detail: "Store kiosks", scope: "Telecom", status: "Pilot" },
+          { name: "Patient portal", detail: "Messages", scope: "Healthcare RCM", status: "On" },
         ],
       },
     ],
   },
   "governance-sentinel": {
     purpose:
-      "Hard rules, autonomy levels, human checkpoint policies and audit. High-risk actions always require a checkpoint.",
+      "Guardrails on input, model and output, with an immutable audit ledger. High-risk actions always pause for a person.",
     stats: [
-      ["Hard rules", "58"],
-      ["Checkpoint policies", "11"],
-      ["Open violations", "0"],
+      ["Policies applied", "24"],
+      ["Guardrail blocks (7d)", "6"],
+      ["Open incidents", "0"],
       ["Audit retention", "7 yrs"],
     ],
     tabs: [
       {
-        label: "Hard rules",
+        label: "Guardrails",
         rows: [
           {
-            name: "HR-01 No payout > £5,000 without approval",
-            detail: "Blocks action, requires checkpoint",
-            scope: "Finance",
-            on: true,
-          },
-          {
-            name: "HR-02 No PII in external messages",
-            detail: "Redact or block",
+            name: "Mask identifiers before egress",
+            detail: "Patient and subscriber identifiers",
             scope: "All",
-            on: true,
+            status: "On",
           },
           {
-            name: "HR-03 Builder cannot approve own work",
-            detail: "Separation of duties",
-            scope: "Studio",
-            on: true,
+            name: "Prompt-injection screen",
+            detail: "Payer notes, emails, chat input",
+            scope: "All",
+            status: "On",
+          },
+          {
+            name: "Egress needs a decision record",
+            detail: "No external action without a cited decision",
+            scope: "All",
+            status: "On",
           },
         ],
       },
       {
-        label: "Autonomy levels",
+        label: "Risk tiers",
         rows: [
           {
-            name: "Copilot",
-            detail: "All actions proposed to a human",
-            scope: "Default for new Teammates",
-            on: true,
+            name: "submit_claim",
+            detail: "Needs approval and a valid decision",
+            scope: "Healthcare RCM",
+            status: "High",
           },
           {
-            name: "Supervised",
-            detail: "Low-risk auto; medium/high checkpointed",
-            scope: "After approval",
-            on: true,
+            name: "send_appeal_with_records",
+            detail: "Always needs approval",
+            scope: "Healthcare RCM",
+            status: "High",
           },
           {
-            name: "Autonomous",
-            detail: "Low & medium auto; high checkpointed",
-            scope: "Restricted",
-            on: false,
+            name: "issue_credit",
+            detail: "Always needs approval",
+            scope: "Telecom",
+            status: "High",
+          },
+          {
+            name: "check_eligibility",
+            detail: "Runs directly",
+            scope: "Healthcare RCM",
+            status: "Low",
           },
         ],
       },
     ],
+    changeIn: { label: "Control Centre › Governance Sentinel", to: "/control-centre/sentinel" },
   },
+};
+
+const STATUS_TONE: Record<string, "teal" | "warn" | "blue" | "danger" | "muted"> = {
+  "In force": "teal",
+  On: "teal",
+  Fresh: "teal",
+  Connected: "teal",
+  Live: "teal",
+  Current: "teal",
+  Approved: "teal",
+  "Change in review": "warn",
+  "In Approvals": "warn",
+  Sandbox: "warn",
+  Canary: "warn",
+  Pilot: "warn",
+  High: "danger",
+  Low: "muted",
 };
 
 export const Route = createFileRoute("/agents/core/$engine")({
@@ -293,7 +418,7 @@ export const Route = createFileRoute("/agents/core/$engine")({
   },
   head: ({ loaderData }) => {
     const e = ENGINES.find((x) => x.slug === loaderData?.slug);
-    return seo(e?.name ?? "Aria Core", e ? `${e.name}: ${e.short}.` : "Aria Core engine");
+    return seo(e?.name ?? "Aria Core", e ? `${e.name} · ${e.short}` : "Aria Core subsystem");
   },
   component: EnginePage,
 });
@@ -302,12 +427,14 @@ function EnginePage() {
   const { slug } = Route.useLoaderData();
   const e = ENGINES.find((x) => x.slug === slug)!;
   const c = CONTENT[slug]!;
-  const rows = c.tabs.map((t) => t.rows);
+  const num = EXPERIENCES.agents.groups
+    .flatMap((g) => g.items)
+    .find((it) => it.to === `/agents/core/${slug}`)?.num;
   return (
     <div key={slug}>
       <PageHeader
-        eyebrow="Agent Space · Aria Core"
-        title={e.name}
+        eyebrow={`Agent Space · Aria Core ${num ?? ""}`}
+        title={`${e.name} · ${e.short}`}
         desc={c.purpose}
         actions={
           <>
@@ -333,18 +460,30 @@ function EnginePage() {
           </TabsList>
           {c.tabs.map((t, i) => (
             <TabsContent key={t.label} value={String(i)}>
-              <Panel title={t.label}>
+              <Panel
+                title={t.label}
+                action={
+                  c.changeIn && (
+                    <span className="text-xs text-muted-foreground">
+                      Read-only · changes in{" "}
+                      <Link to={c.changeIn.to as "/"} className="text-primary hover:underline">
+                        {c.changeIn.label}
+                      </Link>
+                    </span>
+                  )
+                }
+              >
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="pb-2">Name</th>
-                      <th className="pb-2">Definition</th>
+                      <th className="pb-2">Detail</th>
                       <th className="pb-2">Scope</th>
                       <th className="pb-2 text-right">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {rows[i]!.map((r, j) => (
+                    {t.rows.map((r) => (
                       <tr key={r.name}>
                         <td className="py-2.5 font-medium">{r.name}</td>
                         <td className="text-muted-foreground">{r.detail}</td>
@@ -352,7 +491,7 @@ function EnginePage() {
                           <Pill>{r.scope}</Pill>
                         </td>
                         <td className="text-right">
-                          <Pill tone={r.on ? "teal" : "muted"}>{r.on ? "On" : "Off"}</Pill>
+                          <Pill tone={STATUS_TONE[r.status] ?? "muted"}>{r.status}</Pill>
                         </td>
                       </tr>
                     ))}
@@ -362,7 +501,7 @@ function EnginePage() {
             </TabsContent>
           ))}
           <TabsContent value="versions">
-            <Panel title="Version per bundle">
+            <Panel title="Version per Aria Core bundle">
               <div className="grid gap-3 md:grid-cols-3">
                 {BUNDLES.map((b) => (
                   <div key={b.id} className="rounded-md border p-3">
