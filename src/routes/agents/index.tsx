@@ -39,7 +39,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "paused", label: "Paused or stopped" },
 ];
 const COLS =
-  "grid-cols-[minmax(220px,1.6fr)_128px_118px_minmax(120px,1fr)_minmax(120px,1fr)_78px_52px]";
+  "grid-cols-[minmax(220px,1.6fr)_128px_118px_minmax(130px,1fr)_minmax(130px,1fr)_84px_60px]";
 
 function ActiveAgents() {
   const { workspace, agents, requests, decisions } = useApp();
@@ -143,10 +143,14 @@ function ActiveAgents() {
                   COLS,
                 )}
               >
+                <span className="col-span-3" />
+                <span className="col-start-4 col-end-8 -mb-1 border-b border-border/80 pb-1 pl-4 text-[11px] font-semibold uppercase tracking-wider">
+                  Last 7 days · value and daily trend
+                </span>
                 <span>Agent</span>
                 <span>Health</span>
                 <span>Autonomy</span>
-                {sortHead("decisions", "Decisions, 7 days")}
+                {sortHead("decisions", "Decisions")}
                 {sortHead("escalated", "Escalated")}
                 <span className="justify-self-end">Agreement</span>
                 {sortHead("blocks", "Blocks")}
@@ -347,19 +351,22 @@ function Metric({ value, series, bad }: { value: string; series: number[]; bad?:
         `${(i * W) / (series.length - 1)},${H - 2 - ((v - min) * (H - 4)) / (max - min || 1)}`,
     )
     .join(" ");
+  const last = pts.split(" ").at(-1)!.split(",").map(Number) as [number, number];
   return (
-    <span className="flex items-center justify-end gap-2.5">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-[22px] w-16 shrink-0" aria-hidden>
+    <span className="flex items-center justify-end gap-2 rounded-md bg-muted/40 py-1 pl-2 pr-2.5">
+      <svg viewBox={`-2 -2 ${W + 4} ${H + 4}`} className="h-[22px] w-14 shrink-0 overflow-visible" aria-hidden>
         <polyline
           points={pts}
           fill="none"
           stroke={bad ? "var(--warning)" : "var(--primary)"}
+          strokeOpacity=".55"
           strokeWidth="1.75"
           strokeLinejoin="round"
         />
+        <circle cx={last[0]} cy={last[1]} r="2.6" fill={bad ? "var(--warning)" : "var(--primary)"} />
       </svg>
       <span
-        className={cn("w-12 text-right text-sm tabular-nums", bad && "font-medium text-warning")}
+        className={cn("min-w-11 text-right text-sm tabular-nums", bad && "font-medium text-warning")}
       >
         {value}
       </span>
