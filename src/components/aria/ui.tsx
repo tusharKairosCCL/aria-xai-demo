@@ -36,18 +36,48 @@ export function Panel({
   children,
   className,
   contentClassName,
+  tone = "default",
 }: {
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
   contentClassName?: string;
+  /** "attention" marks the one card on a page that needs action now. */
+  tone?: "default" | "attention";
 }) {
+  const attention = tone === "attention";
   return (
-    <section className={cn("card-shadow rounded-xl border bg-card", className)}>
+    <section
+      className={cn(
+        "card-shadow overflow-hidden rounded-xl border bg-card",
+        attention && "border-t-[3px] border-t-attention",
+        className,
+      )}
+    >
       {title && (
-        <div className="flex items-center justify-between gap-2 border-b px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 border-b px-5 py-3.5",
+            attention
+              ? "bg-linear-to-r from-warning-soft via-warning-soft/40 to-card"
+              : "bg-linear-to-b from-primary/[0.06] to-card",
+          )}
+        >
+          <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">
+            {attention ? (
+              <span className="relative grid h-2.5 w-2.5 place-items-center" aria-hidden>
+                <span className="absolute h-full w-full animate-ping rounded-full bg-attention/40 motion-reduce:animate-none" />
+                <span className="h-2.5 w-2.5 rounded-full bg-attention ring-4 ring-attention/20" />
+              </span>
+            ) : (
+              <span
+                className="h-4 w-1 rounded-full bg-linear-to-b from-primary to-primary/50"
+                aria-hidden
+              />
+            )}
+            {title}
+          </h2>
           {action}
         </div>
       )}

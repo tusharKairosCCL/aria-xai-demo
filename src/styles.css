@@ -39,6 +39,7 @@
   --color-blue-soft: var(--blue-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-attention: var(--attention);
   --color-danger-soft: var(--danger-soft);
   --color-canvas: var(--canvas);
   --color-canvas-dot: var(--canvas-dot);
@@ -89,6 +90,7 @@
   --blue-soft: #e7f1fb;
   --warning: #b45309;
   --warning-soft: #fff3df;
+  --attention: #e7a948;
   --danger-soft: #fdecec;
   --canvas: #f3f5f8;
   --canvas-dot: #d9dfe7;
@@ -140,6 +142,7 @@
   --blue-soft: #132638;
   --warning: #e7a948;
   --warning-soft: #2d2311;
+  --attention: #e3a33b;
   --danger-soft: #33171a;
   --canvas: #10151d;
   --canvas-dot: #222c3a;

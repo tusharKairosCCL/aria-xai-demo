@@ -1,13 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Gauge,
-  ShieldAlert,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Gauge, ShieldAlert, Sparkles, Users } from "lucide-react";
 import { Panel, SampleTag } from "@/components/aria/ui";
 import { LivePulse } from "@/components/aria/live-pulse";
 import { useApp } from "@/lib/app-state";
@@ -176,6 +169,7 @@ function ControlOverview() {
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <Panel
+          tone="attention"
           title="Needs your attention"
           action={<span className="text-xs text-muted-foreground">{queue.length} items</span>}
           contentClassName="p-2"
