@@ -13,18 +13,18 @@ type NodeKey = "in" | "iface" | "core" | "fabric" | "swarm" | "sentinel" | "moti
 type Outcome = "ok" | "esc" | "block";
 
 const N: Record<NodeKey, Pt> = {
-  in: { x: 0.035, y: 0.42 },
-  iface: { x: 0.155, y: 0.42 },
-  core: { x: 0.325, y: 0.42 },
-  fabric: { x: 0.325, y: 0.13 },
-  swarm: { x: 0.5, y: 0.42 },
-  sentinel: { x: 0.675, y: 0.42 },
-  motivation: { x: 0.5, y: 0.82 },
+  in: { x: 0.03, y: 0.44 },
+  iface: { x: 0.15, y: 0.44 },
+  core: { x: 0.32, y: 0.44 },
+  fabric: { x: 0.32, y: 0.12 },
+  swarm: { x: 0.49, y: 0.44 },
+  sentinel: { x: 0.66, y: 0.44 },
+  motivation: { x: 0.49, y: 0.8 },
 };
 const EXIT: Record<Outcome, Pt> = {
-  ok: { x: 0.86, y: 0.16 },
-  esc: { x: 0.86, y: 0.42 },
-  block: { x: 0.86, y: 0.68 },
+  ok: { x: 0.86, y: 0.18 },
+  esc: { x: 0.86, y: 0.44 },
+  block: { x: 0.86, y: 0.7 },
 };
 const SLUG: Partial<Record<NodeKey, EngineSlug>> = {
   iface: "anthropomorphic-interface",
@@ -47,8 +47,8 @@ const exitCtrl = (o: Outcome): Pt => ({
   y: o === "ok" ? 0.16 : o === "esc" ? 0.42 : 0.68,
 });
 const LOOP: Seg[] = [
-  { a: { x: 0.82, y: 0.58 }, c: { x: 0.74, y: 0.9 }, b: N.motivation },
-  { a: N.motivation, c: { x: 0.36, y: 0.9 }, b: { x: 0.33, y: 0.56 }, node: "core" },
+  { a: { x: 0.8, y: 0.6 }, c: { x: 0.72, y: 0.84 }, b: N.motivation },
+  { a: N.motivation, c: { x: 0.36, y: 0.84 }, b: N.core, node: "core" },
 ];
 
 function route(outcome: Outcome, lookup: boolean): Seg[] {
@@ -57,8 +57,8 @@ function route(outcome: Outcome, lookup: boolean): Seg[] {
     { a: N.iface, b: N.core, node: "core" },
   ];
   if (lookup) {
-    r.push({ a: N.core, c: { x: 0.25, y: 0.2 }, b: N.fabric, node: "fabric" });
-    r.push({ a: N.fabric, c: { x: 0.4, y: 0.2 }, b: N.core, node: "core" });
+    r.push({ a: N.core, c: { x: 0.27, y: 0.24 }, b: N.fabric, node: "fabric" });
+    r.push({ a: N.fabric, c: { x: 0.37, y: 0.24 }, b: N.core, node: "core" });
   }
   r.push({ a: N.core, b: N.swarm, node: "swarm" }, { a: N.swarm, b: N.sentinel, node: "sentinel" });
   r.push({ a: N.sentinel, c: exitCtrl(outcome), b: EXIT[outcome] });
@@ -190,11 +190,11 @@ export function LivePulse({
         const age = (now - t0) / 450;
         if (age > 1) continue;
         const [x, y] = P(N[k]);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, 58);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 34);
         g.addColorStop(0, `rgba(125,211,227,${0.28 * (1 - age)})`);
         g.addColorStop(1, "rgba(125,211,227,0)");
         ctx.fillStyle = g;
-        ctx.fillRect(x - 60, y - 60, 120, 120);
+        ctx.fillRect(x - 36, y - 36, 72, 72);
       }
       for (let i = flash.length - 1; i >= 0; i--) {
         const age = (now - flash[i]!.at) / 600;
@@ -207,11 +207,42 @@ export function LivePulse({
         ctx.globalAlpha = 1 - age;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x, y, 30 + age * 22, 0, Math.PI * 2);
+        ctx.arc(x, y, 12 + age * 20, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.lineWidth = 1.5;
       }
+
+      // Nodes: small rings that brighten as a dot passes
+      for (const k of Object.keys(SLUG) as NodeKey[]) {
+        const [x, y] = P(N[k]);
+        const t0 = glow[k];
+        const lit = t0 ? Math.max(0, 1 - (now - t0) / 450) : 0;
+        const r = k === "sentinel" ? 9 : k === "motivation" ? 6 : 7;
+        ctx.fillStyle = c.bg;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = k === "sentinel" ? 2.5 : 2;
+        ctx.strokeStyle = k === "motivation" ? c.learn : c.dot;
+        ctx.globalAlpha = 0.55 + 0.45 * lit;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = k === "motivation" ? c.learn : c.dot;
+        ctx.globalAlpha = 0.25 + 0.75 * lit;
+        ctx.beginPath();
+        ctx.arc(x, y, r - 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (k === "sentinel") {
+          // Gate marks either side of the Sentinel node
+          ctx.globalAlpha = 0.6;
+          ctx.fillRect(x - 1, y - r - 9, 2, 5);
+          ctx.fillRect(x - 1, y + r + 4, 2, 5);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = 1.5;
 
       // Dots
       if (!reduce) {
@@ -277,7 +308,7 @@ export function LivePulse({
       <canvas ref={ref} className="absolute inset-0 h-full w-full" aria-hidden />
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 text-center text-[11px] leading-tight text-[var(--pulse-ink)]/70"
-        style={{ left: `${N.in.x * 100 + 1}%`, top: `${N.in.y * 100 - 13}%` }}
+        style={{ left: `${N.in.x * 100 + 1}%`, top: `${N.in.y * 100 - 11}%` }}
         aria-hidden
       >
         Requests
@@ -285,26 +316,29 @@ export function LivePulse({
       {nodeKeys.map((k) => {
         const e = ENGINES.find((x) => x.slug === SLUG[k])!;
         const num = String(ENGINES.indexOf(e) + 1).padStart(2, "0");
+        const above = k === "fabric";
         return (
           <Link
             key={k}
             to="/agents/core/$engine"
             params={{ engine: e.slug }}
-            title={`${e.name} · ${e.short}`}
-            className="absolute w-[150px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-white/10 bg-[#0f2034]/95 px-2.5 py-1.5 text-[#dfe7f1] shadow-lg outline-none transition-colors hover:border-[#7dd3e3]/70 focus-visible:ring-2 focus-visible:ring-[#7dd3e3]"
-            style={{ left: `${N[k].x * 100}%`, top: `${N[k].y * 100}%` }}
+            title={`${e.name} · ${SUB[k]} · ${e.short}`}
+            className="group absolute flex flex-col items-center outline-none"
+            style={{
+              left: `${N[k].x * 100}%`,
+              top: `${N[k].y * 100}%`,
+              transform: `translate(-50%, ${above ? "calc(-100% + 14px)" : "-14px"})`,
+            }}
           >
-            <span className="flex items-center gap-1.5 text-[10px] text-[#7dd3e3]">
-              <span className="font-mono">{num}</span>
-              <span className="uppercase tracking-wider text-[#9fb0c4]">{SUB[k]}</span>
-            </span>
-            <span className="block text-[12px] font-medium leading-tight">{e.name}</span>
+            {above && <NodeLabel num={num} name={e.name} />}
+            <span className="h-7 w-7 rounded-full ring-[#7dd3e3]/0 transition group-hover:ring-2 group-hover:ring-[#7dd3e3]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#7dd3e3]" />
+            {!above && <NodeLabel num={num} name={e.name} />}
           </Link>
         );
       })}
       <span
         className="absolute -translate-x-1/2 text-[10px] text-[var(--pulse-learn)]"
-        style={{ left: `${N.motivation.x * 100 + 17}%`, top: `${N.motivation.y * 100 - 12}%` }}
+        style={{ left: `${N.motivation.x * 100 + 17}%`, top: `${N.motivation.y * 100 + 4}%` }}
         aria-hidden
       >
         proposed procedures → Approvals
@@ -352,6 +386,15 @@ function Legend({ c, children }: { c: string; children: string }) {
     <span className="inline-flex items-center gap-1">
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: `var(${c})` }} />
       {children}
+    </span>
+  );
+}
+
+function NodeLabel({ num, name }: { num: string; name: string }) {
+  return (
+    <span className="mt-0.5 mb-0.5 whitespace-nowrap text-center text-[11px] leading-tight text-[#9fb0c4] transition-colors group-hover:text-[#eef3f9]">
+      <span className="mr-1 font-mono text-[10px] text-[#7dd3e3]/80">{num}</span>
+      {name}
     </span>
   );
 }
