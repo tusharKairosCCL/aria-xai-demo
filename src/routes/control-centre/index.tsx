@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Bot } from "lucide-react";
 import { Panel, SampleTag } from "@/components/aria/ui";
 import { LivePulse } from "@/components/aria/live-pulse";
 import { KpiTiles } from "@/components/aria/overview-metrics";
@@ -22,39 +23,132 @@ export const Route = createFileRoute("/control-centre/")({
 });
 
 // All figures on this page are illustrative sample data.
-const CHANGES = [
+type Change = {
+  who: string;
+  what: string;
+  ws: "rcm" | "telecom" | "both";
+  when: string;
+  to: string;
+  /** A platform subsystem rather than a person. */
+  system?: boolean;
+  tag?: "Override" | "Blocked" | "Paused";
+};
+const CHANGES: Change[] = [
   {
-    who: "Nadia Shah",
-    what: "Approved TEL-07 retention offer cap (override)",
+    who: "Ryan Brooks",
+    what: "resumed B2C Sales after reviewing the block",
     ws: "telecom",
-    when: "09:42",
-    override: true,
-  },
-  {
-    who: "Dr. Michael Grant",
-    what: "Approved learned procedure PA-12 for prior auth",
-    ws: "rcm",
-    when: "08:15",
-  },
-  {
-    who: "Jessica Moore",
-    what: "Submitted rule change PA-14 for review",
-    ws: "rcm",
-    when: "07:58",
+    when: "11:41",
+    to: "/agents/tm-sales",
   },
   {
     who: "Ryan Brooks",
-    what: "Paused, then resumed, B2C Sales after a high-severity block",
+    what: "paused B2C Sales after a high-severity block",
     ws: "telecom",
-    when: "07:31",
+    when: "11:24",
+    to: "/agents/tm-sales",
+    tag: "Paused",
+  },
+  {
+    who: "Governance Sentinel",
+    what: "blocked B2C Sales: discount above policy limit",
+    ws: "telecom",
+    when: "11:20",
+    to: "/agents/core/governance-sentinel",
+    system: true,
+    tag: "Blocked",
   },
   {
     who: "Carlos Reyes",
-    what: "Promoted Denial Prevention to Canary (10%)",
+    what: "requested a raise for Eligibility, Copilot to Bounded Autopilot (AP-2035)",
     ws: "rcm",
-    when: "Yesterday",
+    when: "10:05",
+    to: "/control-centre/approvals",
   },
-] as const;
+  {
+    who: "Governance Sentinel",
+    what: "blocked Claims: PHI in an outbound message",
+    ws: "rcm",
+    when: "09:47",
+    to: "/agents/core/governance-sentinel",
+    system: true,
+    tag: "Blocked",
+  },
+  {
+    who: "Nadia Shah",
+    what: "approved the TEL-07 retention offer cap",
+    ws: "telecom",
+    when: "09:42",
+    to: "/control-centre/approvals",
+    tag: "Override",
+  },
+  {
+    who: "Linda Tran",
+    what: "approved the issue_credit approval tier (AP-2031)",
+    ws: "telecom",
+    when: "09:15",
+    to: "/control-centre/approvals",
+  },
+  {
+    who: "Nadia Shah",
+    what: "gave Jessica Moore 8 hours of support access to Velora Mobile",
+    ws: "telecom",
+    when: "08:30",
+    to: "/control-centre/users",
+  },
+  {
+    who: "Dr. Michael Grant",
+    what: "opened PA-12, MRI codes for the Calloway prior-auth list (AP-2041)",
+    ws: "rcm",
+    when: "08:15",
+    to: "/control-centre/approvals",
+  },
+  {
+    who: "Jessica Moore",
+    what: "submitted learned procedure PA-14 for review (AP-2038)",
+    ws: "rcm",
+    when: "07:58",
+    to: "/control-centre/approvals",
+  },
+  {
+    who: "Motivation Engine",
+    what: "proposed PA-14 from 212 of 260 CO-197 denial cases",
+    ws: "rcm",
+    when: "07:30",
+    to: "/agents/core/motivation-engine",
+    system: true,
+  },
+  {
+    who: "Carlos Reyes",
+    what: "raised the Denial Prevention canary from 5% to 10%",
+    ws: "rcm",
+    when: "07:10",
+    to: "/control-centre/releases",
+  },
+  {
+    who: "Kairos Engineering",
+    what: "staged Appeals Teammate 0.6.0",
+    ws: "rcm",
+    when: "06:45",
+    to: "/control-centre/releases",
+  },
+  {
+    who: "Aria",
+    what: "nightly health check passed in both workspaces",
+    ws: "both",
+    when: "06:02",
+    to: "/control-centre/deployment",
+    system: true,
+  },
+  {
+    who: "Knowledge Fabric",
+    what: "synced 14 payer rule updates from Halden's payer feed",
+    ws: "rcm",
+    when: "00:30",
+    to: "/agents/core/knowledge-fabric",
+    system: true,
+  },
+];
 
 const WS_SPARK: Record<string, number[]> = {
   rcm: [12, 14, 13, 16, 15, 18, 19],
@@ -93,6 +187,9 @@ function ControlOverview() {
       (workspace === "all" || a.workspace === workspace),
   );
   const canary = team.filter((t) => t.stage === "Canary");
+  const changes = CHANGES.filter(
+    (c) => workspace === "all" || c.ws === workspace || c.ws === "both",
+  );
   const person = ROLES[role].person.replace("Dr. ", "").split(" ")[0];
 
   const queue: {
@@ -221,24 +318,49 @@ function ControlOverview() {
         <Panel title="Outcomes by week" action={<SampleTag />}>
           <OutcomeChart key={workspace} workspace={workspace} />
         </Panel>
-        <Panel title="What changed today" contentClassName="p-2">
-          <ul>
-            {CHANGES.filter((c) => workspace === "all" || c.ws === workspace).map((c) => (
-              <li key={c.what} className="flex gap-3 px-3 py-2.5">
-                <Avatar name={c.who} />
-                <div className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium">{c.who}</span>{" "}
-                  <span className="text-muted-foreground">{c.what}</span>
-                  {"override" in c && (
-                    <span className="ml-1.5 rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-warning">
-                      Override
-                    </span>
-                  )}
-                </div>
-                <span className="shrink-0 text-xs text-muted-foreground">{c.when}</span>
+        <Panel
+          title="What changed today"
+          action={<span className="text-xs text-muted-foreground">{changes.length} changes</span>}
+          className="flex flex-col"
+          contentClassName="relative min-h-[360px] flex-1 p-0"
+        >
+          <ul className="absolute inset-0 overflow-y-auto overscroll-contain px-2 py-2 [scrollbar-width:thin]">
+            {changes.map((c) => (
+              <li key={c.when + c.what}>
+                <Link to={c.to as "/"} className="flex gap-3 rounded-lg px-3 py-2.5 hover:bg-muted">
+                  <Avatar name={c.who} system={c.system} />
+                  <div className="min-w-0 flex-1 text-sm leading-snug">
+                    <span className="font-medium">{c.who}</span>{" "}
+                    <span className="text-muted-foreground">{c.what}</span>
+                    {c.tag && (
+                      <span
+                        className={cn(
+                          "ml-1.5 inline-block rounded px-1.5 py-0.5 align-[1px] text-[10px] font-semibold uppercase",
+                          c.tag === "Blocked"
+                            ? "bg-danger-soft text-destructive"
+                            : "bg-warning-soft text-warning",
+                        )}
+                      >
+                        {c.tag}
+                      </span>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {c.when}
+                  </span>
+                </Link>
               </li>
             ))}
+            <li className="px-3 pb-2 pt-1">
+              <Link
+                to={"/control-centre/audit" as "/"}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                See everything in the Audit Ledger →
+              </Link>
+            </li>
           </ul>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-b-xl bg-linear-to-t from-card to-transparent" />
         </Panel>
       </div>
 
@@ -318,13 +440,16 @@ function ControlOverview() {
   );
 }
 
-function Avatar({ name }: { name: string }) {
+function Avatar({ name, system }: { name: string; system?: boolean | undefined }) {
   return (
     <span
       title={name}
-      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent text-[10px] font-semibold text-primary"
+      className={cn(
+        "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
+        system ? "bg-violet-soft text-violet" : "bg-accent text-primary",
+      )}
     >
-      {initials(name)}
+      {system ? <Bot className="h-3.5 w-3.5" /> : initials(name)}
     </span>
   );
 }
