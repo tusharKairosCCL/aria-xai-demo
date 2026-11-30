@@ -154,7 +154,7 @@ function Approvals() {
         desc="Every change to what agents do is decided here by a person, with the evidence in front of them. Nobody approves their own change; a Super Admin can override, and it is logged."
         actions={
           <>
-            {approverRole && approverRole !== role && (
+            {approverRole && approverRole !== role ? (
               <Tip
                 side="bottom"
                 label={`View as ${sel!.assignee}`}
@@ -172,6 +172,26 @@ function Approvals() {
                   <UserCheck className="mr-1.5 h-4 w-4" /> View as approver
                 </Button>
               </Tip>
+            ) : (
+              role !== "superadmin" && (
+                <Tip
+                  side="bottom"
+                  label={`View as ${ROLES.superadmin.person}`}
+                  desc="Switch back to the Super Admin persona."
+                >
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setRole("superadmin");
+                      setTab("waiting");
+                      toast(`Now viewing as ${ROLES.superadmin.person}, Super Admin`);
+                    }}
+                  >
+                    <UserCheck className="mr-1.5 h-4 w-4" /> View as Super Admin
+                  </Button>
+                </Tip>
+              )
             )}
             <SampleTag />
           </>
