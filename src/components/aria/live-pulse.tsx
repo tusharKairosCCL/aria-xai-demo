@@ -23,8 +23,8 @@ const N: Record<NodeKey, Pt> = {
 };
 const EXIT: Record<Outcome, Pt> = {
   ok: { x: 0.86, y: 0.18 },
-  esc: { x: 0.86, y: 0.44 },
-  block: { x: 0.86, y: 0.7 },
+  block: { x: 0.86, y: 0.44 },
+  esc: { x: 0.86, y: 0.7 },
 };
 const SLUG: Partial<Record<NodeKey, EngineSlug>> = {
   iface: "anthropomorphic-interface",
@@ -42,12 +42,10 @@ const SUB: Partial<Record<NodeKey, string>> = {
   sentinel: "Gate",
   motivation: "Learning loop",
 };
-const exitCtrl = (o: Outcome): Pt => ({
-  x: 0.77,
-  y: o === "ok" ? 0.16 : o === "esc" ? 0.42 : 0.68,
-});
+const exitCtrl = (o: Outcome): Pt => ({ x: 0.77, y: EXIT[o].y });
 const LOOP: Seg[] = [
-  { a: { x: 0.8, y: 0.6 }, c: { x: 0.72, y: 0.84 }, b: N.motivation },
+  // Escalated decisions are settled by a person; Motivation Engine learns from those expert decisions.
+  { a: EXIT.esc, c: { x: 0.74, y: 0.86 }, b: N.motivation },
   { a: N.motivation, c: { x: 0.36, y: 0.84 }, b: N.core, node: "core" },
 ];
 
@@ -147,7 +145,7 @@ export function LivePulse({
         kind,
       });
     };
-    const spawnLearn = () => dots.push({ segs: LOOP, t: 0, speed: 0.006, kind: "learn" });
+    const spawnLearn = () => dots.push({ segs: LOOP, t: 0, speed: 0.009, kind: "learn" });
 
     const P = (p: Pt) => [p.x * w, p.y * h] as const;
     const path = (s: Seg) => {
@@ -247,7 +245,6 @@ export function LivePulse({
       // Dots
       if (!reduce) {
         if (Math.random() < 0.2) spawn();
-        if (Math.random() < 0.004) spawnLearn();
       }
       for (let i = dots.length - 1; i >= 0; i--) {
         const d = dots[i]!;
@@ -262,6 +259,7 @@ export function LivePulse({
         if (idx >= d.segs.length) {
           if (d.kind !== "learn") {
             counts[d.kind] += 1;
+            if (d.kind === "esc" && Math.random() < 0.6) spawnLearn();
             const el = counters.current[d.kind];
             if (el) el.textContent = counts[d.kind].toLocaleString("en-US");
           }
@@ -337,11 +335,19 @@ export function LivePulse({
         );
       })}
       <span
-        className="absolute -translate-x-1/2 text-[10px] text-[var(--pulse-learn)]"
-        style={{ left: `${N.motivation.x * 100 + 17}%`, top: `${N.motivation.y * 100 + 4}%` }}
+        className="absolute -translate-x-full text-right text-[10px] leading-tight text-[var(--pulse-learn)]"
+        style={{ left: "35%", top: "68%" }}
         aria-hidden
       >
-        proposed procedures → Approvals
+        proposes procedures
+        <br />→ Approvals
+      </span>
+      <span
+        className="absolute -translate-x-1/2 text-[10px] text-[var(--pulse-learn)]"
+        style={{ left: "70%", top: "88%" }}
+        aria-hidden
+      >
+        learns from expert decisions
       </span>
       {(["ok", "esc", "block"] as Outcome[]).map((o) => (
         <div
