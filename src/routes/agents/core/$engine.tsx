@@ -5,6 +5,7 @@ import { BUNDLES, ENGINES } from "@/lib/aria-data";
 import { EXPERIENCES } from "@/lib/nav";
 import { seo } from "@/lib/seo";
 import { CognitiveCoreView } from "@/components/aria/cognitive-core";
+import { MotivationEngineView } from "@/components/aria/motivation-engine";
 
 // Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
 // Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
@@ -126,7 +127,7 @@ const CONTENT: Record<string, Content> = {
         label: "Proposed procedures",
         rows: [
           {
-            name: "PA-14 Retro-auth before appeal",
+            name: "DEN-04 Retro-auth before appeal",
             detail: "Seen in 212 of 260 expert-handled CO-197 denials",
             scope: "Healthcare RCM",
             status: "In Approvals",
@@ -447,6 +448,8 @@ function EnginePage() {
       />
       {slug === "cognitive-core" ? (
         <CognitiveCoreView />
+      ) : slug === "motivation-engine" ? (
+        <MotivationEngineView />
       ) : (
         <div className="space-y-6 p-8">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">

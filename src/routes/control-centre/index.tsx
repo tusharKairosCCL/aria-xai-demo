@@ -106,14 +106,14 @@ const CHANGES: Change[] = [
   },
   {
     who: "Jessica Moore",
-    what: "submitted learned procedure PA-14 for review (AP-2038)",
+    what: "submitted learned rule DEN-04 for review (AP-2038)",
     ws: "rcm",
     when: "07:58",
     to: "/control-centre/approvals",
   },
   {
     who: "Motivation Engine",
-    what: "proposed PA-14 from 212 of 260 CO-197 denial cases",
+    what: "proposed DEN-04 from 212 of 260 CO-197 denial cases",
     ws: "rcm",
     when: "07:30",
     to: "/agents/core/motivation-engine",

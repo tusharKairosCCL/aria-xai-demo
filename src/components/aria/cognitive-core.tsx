@@ -20,7 +20,7 @@ export function CognitiveCoreView() {
   const inScope = RULES.filter((r) => workspace === "all" || r.workspace === workspace);
   const shown = inScope.filter(
     (r) =>
-      (kind === "all" || (kind === "review" ? r.status === "Change in review" : r.kind === kind)) &&
+      (kind === "all" || (kind === "review" ? r.status !== "In force" : r.kind === kind)) &&
       (q === "" ||
         `${r.id} ${r.name} ${r.agents.map((a) => agentById(a).name).join(" ")}`
           .toLowerCase()
@@ -29,9 +29,11 @@ export function CognitiveCoreView() {
   const [selId, setSelId] = useState(RULES[0]!.id);
   const sel = shown.find((r) => r.id === selId) ?? shown[0];
   const cited = inScope.reduce((s, r) => s + r.cited7d, 0);
-  const hard = inScope.filter((r) => r.kind === "Hard rule").length;
+  const hard = inScope.filter(
+    (r) => r.kind === "Hard rule" && r.status !== "New rule in review",
+  ).length;
   const thresholds = inScope.filter((r) => r.kind === "Threshold").length;
-  const review = inScope.filter((r) => r.status === "Change in review").length;
+  const review = inScope.filter((r) => r.status !== "In force").length;
   const groups = (["rcm", "telecom"] as const)
     .filter((w) => workspace === "all" || w === workspace)
     .map((w) => ({ w, rows: shown.filter((r) => r.workspace === w) }));
@@ -132,9 +134,9 @@ export function CognitiveCoreView() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="font-mono text-[12px] text-primary">{r.id}</span>
-                          {r.status === "Change in review" && (
+                          {r.status !== "In force" && (
                             <span className="rounded bg-warning-soft px-1.5 text-[10px] font-semibold text-warning">
-                              IN REVIEW
+                              {r.status === "New rule in review" ? "NEW · IN REVIEW" : "IN REVIEW"}
                             </span>
                           )}
                         </span>
@@ -273,7 +275,9 @@ function RuleDetail({ r }: { r: Rule }) {
           title="Latest decision"
           action={
             <span className="text-xs text-muted-foreground">
-              {r.cited7d.toLocaleString("en-US")} cite it this week
+              {r.cited7d
+                ? `${r.cited7d.toLocaleString("en-US")} cite it this week`
+                : "Not in force yet"}
             </span>
           }
         >
@@ -290,9 +294,11 @@ function RuleDetail({ r }: { r: Rule }) {
                   "mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium",
                   r.latest.outcome === "Passed"
                     ? "bg-teal-soft text-teal"
-                    : r.latest.outcome === "Blocked"
-                      ? "bg-danger-soft text-destructive"
-                      : "bg-warning-soft text-warning",
+                    : r.latest.outcome === "Shadow only"
+                      ? "bg-violet-soft text-violet"
+                      : r.latest.outcome === "Blocked"
+                        ? "bg-danger-soft text-destructive"
+                        : "bg-warning-soft text-warning",
                 )}
               >
                 {r.latest.outcome}
@@ -355,7 +361,7 @@ function YamlLine({ n, line }: { n: number; line: string }) {
   );
 }
 
-function DiffLine({ n, t, s }: { n: number; t: " " | "+" | "-"; s: string }) {
+export function DiffLine({ n, t, s }: { n: number; t: " " | "+" | "-"; s: string }) {
   return (
     <div
       className={cn(

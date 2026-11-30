@@ -500,7 +500,7 @@ export const APPROVALS: Approval[] = [
   {
     id: "AP-2038",
     kind: "Learned procedure",
-    title: "PA-14 · check retro-auth before appealing a CO-197 denial",
+    title: "DEN-04 · retro-auth before appealing a CO-197 denial",
     subject: "Victor",
     workspace: "rcm",
     author: "Jessica Moore",
@@ -508,14 +508,14 @@ export const APPROVALS: Approval[] = [
     submitted: "Yesterday",
     status: "Awaiting review",
     risk: "Medium",
-    basis: "Motivation Engine: billers did this in 212 of 260 CO-197 cases (sample)",
+    basis: "Motivation Engine pattern PAT-0042: experts did this in 212 of 260 CO-197 cases (sample)",
     impact: "Victor requests retro-auth instead of appealing when the window is open",
     diff: [
       { t: " ", s: "when: denial.code == CO-197" },
       { t: "+", s: "first: check retro_auth_window(payer, date_of_service)" },
       { t: "+", s: "if open: request_retro_auth   # instead of appeal" },
       { t: " ", s: "else: draft_appeal" },
-      { t: "+", s: "source: motivation-engine/pattern-0042" },
+      { t: "+", s: "source: motivation-engine/PAT-0042" },
     ],
   },
   {

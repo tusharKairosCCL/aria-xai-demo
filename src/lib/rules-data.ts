@@ -1,6 +1,6 @@
 // Sample rules and thresholds for the Cognitive Core view. Illustrative only: not real payer or carrier policy.
 export type RuleKind = "Hard rule" | "Threshold";
-export type RuleStatus = "In force" | "Change in review";
+export type RuleStatus = "In force" | "Change in review" | "New rule in review";
 
 export type Rule = {
   id: string;
@@ -192,12 +192,12 @@ approved_by: Dr. Michael Grant`,
     name: "Retro-auth before appeal",
     kind: "Hard rule",
     workspace: "rcm",
-    status: "In force",
+    status: "New rule in review",
     agents: ["victor"],
-    cited7d: 212,
+    cited7d: 0,
     yaml: `id: DEN-04
 name: Retro-auth before appeal
-bundle: rcm-us-2026.11.3
+bundle: rcm-us-2026.11.3   # not yet in force
 applies_to: [victor]
 when:
   denial.code: CO-197
@@ -207,15 +207,29 @@ then:
   if_open: request_retro_auth
   else: draft_appeal
 source:
-  learned: motivation-engine/pattern-0042
+  learned: motivation-engine/PAT-0042
+  evidence: "212 of 260 expert-handled cases"
 owner: Jessica Moore
-approved_by: Dr. Michael Grant`,
+approval: AP-2038   # waiting for Dr. Michael Grant`,
+    pending: {
+      approval: "AP-2038",
+      summary: "New rule learned by the Motivation Engine (PAT-0042)",
+      diff: [
+        { t: "+", s: "when:" },
+        { t: "+", s: "  denial.code: CO-197" },
+        { t: "+", s: "require:" },
+        { t: "+", s: "  check: retro_auth_window(payer, date_of_service)" },
+        { t: "+", s: "then:" },
+        { t: "+", s: "  if_open: request_retro_auth" },
+        { t: "+", s: "  else: draft_appeal" },
+      ],
+    },
     latest: {
-      id: "DR-8840877",
+      id: "SH-0042-118",
       when: "Today 09:40",
       agent: "victor",
-      text: "Retro-auth window open; requested auth instead of appealing",
-      outcome: "Passed",
+      text: "Shadow test: would have requested retro-auth instead of appealing",
+      outcome: "Shadow only",
     },
   },
   {
