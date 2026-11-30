@@ -49,6 +49,8 @@
   --color-shell-active: var(--shell-active);
   --color-shell-line: var(--shell-line);
   --color-rail: var(--rail);
+  --color-panel: var(--panel);
+  --color-panel-active: var(--panel-active);
   --color-faint: var(--faint);
   --color-blue: var(--blue);
   --color-chart-1: var(--primary);
@@ -96,8 +98,11 @@
   --canvas-dot: #d9dfe7;
   --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
   /* chrome */
-  --rail: #080d14;
+  --rail: #070b11;
   --shell: #0e141d;
+  /* Section panel: a step lighter than the rail so it reads as a raised layer. */
+  --panel: #151e2b;
+  --panel-active: #223044;
   --shell-foreground: #e9eef5;
   --shell-muted: #8b97a8;
   --shell-active: #1b2533;
@@ -150,8 +155,10 @@
   --canvas: #10151d;
   --canvas-dot: #222c3a;
   --shadow-card: none;
-  --rail: #070a0f;
+  --rail: #06090d;
   --shell: #0d1118;
+  --panel: #131b26;
+  --panel-active: #1f2b3c;
   --shell-foreground: #e9eef5;
   --shell-muted: #8590a0;
   --shell-active: #1a222e;

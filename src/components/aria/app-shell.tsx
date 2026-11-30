@@ -93,7 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     prevPath.current = path;
     // The site root only redirects to the Overview, so it is never a page to go back to.
     if (!prev || prev === path || prev === "/") return;
-    if (fromMenu || !path.startsWith("/control-centre")) {
+    // No back button on the Overview: it is the home page.
+    if (
+      fromMenu ||
+      !path.startsWith("/control-centre") ||
+      path.replace(/\/$/, "") === "/control-centre"
+    ) {
       setBackTo(null);
       return;
     }
@@ -195,8 +200,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={cn(
             "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
             on
-              ? "bg-shell-active font-medium text-shell-foreground"
-              : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+              ? "bg-panel-active font-medium text-shell-foreground shadow-sm"
+              : "text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground",
           )}
         >
           {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
@@ -305,13 +310,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const panel = (mobile = false) => (
     <aside
       className={cn(
-        "flex w-[280px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
+        "relative z-10 flex w-[280px] shrink-0 flex-col border-r border-white/5 bg-panel text-shell-foreground shadow-[inset_1px_0_0_rgba(255,255,255,0.06),6px_0_18px_-6px_rgba(0,0,0,0.35)]",
         !mobile && "sticky top-0 hidden h-screen md:flex",
         !mobile && panelHidden && "md:hidden",
         mobile && "h-full",
       )}
     >
-      <div className="flex h-16 items-center gap-2 border-b border-shell-line px-4">
+      <div className="flex h-16 items-center gap-2 border-b border-white/5 px-4">
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
             ARIA XAI
@@ -328,7 +333,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         )}
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label={exp.label}>
+      <nav
+        className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label={exp.label}
+      >
         {exp.groups.map((g, gi) => (
           <div key={g.label ?? gi}>
             {g.label && (
@@ -342,7 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <div className="m-3 rounded-xl border border-shell-line bg-shell-active/50 p-3 text-xs">
+      <div className="m-3 rounded-xl border border-white/5 bg-panel-active/60 p-3 text-xs">
         <div className="flex items-center gap-2 font-medium">
           <span className="h-2 w-2 rounded-full bg-cyan-400" />
           Sandbox · sample data
