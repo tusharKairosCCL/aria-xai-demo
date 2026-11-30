@@ -270,18 +270,19 @@ function Approvals() {
                   onClick={() => setSelId(i.id)}
                   aria-current={sel?.id === i.id}
                   className={cn(
-                    "relative w-full rounded-xl border bg-card p-3.5 text-left transition-colors card-shadow hover:border-primary/40",
-                    sel?.id === i.id && "border-primary ring-1 ring-primary",
+                    "relative w-full overflow-hidden rounded-xl border bg-card py-3.5 pl-5 pr-3.5 text-left transition-[border-color,box-shadow] duration-200 card-shadow hover:border-primary/40",
+                    sel?.id === i.id &&
+                      "border-primary/60 shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_14%,transparent)]",
                   )}
                 >
                   <span
                     className={cn(
-                      "absolute inset-y-3 left-0 w-1 rounded-r",
+                      "absolute inset-y-0 left-0 w-1",
                       i.risk === "High"
-                        ? "bg-destructive"
+                        ? "bg-destructive/70"
                         : i.risk === "Medium"
-                          ? "bg-warning"
-                          : "bg-teal",
+                          ? "bg-warning/70"
+                          : "bg-teal/70",
                     )}
                   />
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
