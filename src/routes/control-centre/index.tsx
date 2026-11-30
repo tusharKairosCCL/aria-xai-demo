@@ -61,14 +61,14 @@ const CHANGES: Change[] = [
   },
   {
     who: "Carlos Reyes",
-    what: "requested a raise for Eligibility, Copilot to Bounded Autopilot (AP-2035)",
+    what: "requested a raise for Eva, Copilot to Bounded Autopilot (AP-2035)",
     ws: "rcm",
     when: "10:05",
     to: "/control-centre/approvals",
   },
   {
     who: "Governance Sentinel",
-    what: "blocked Claims: PHI in an outbound message",
+    what: "blocked Clara: PHI in an outbound message",
     ws: "rcm",
     when: "09:47",
     to: "/agents/core/governance-sentinel",
@@ -121,14 +121,14 @@ const CHANGES: Change[] = [
   },
   {
     who: "Carlos Reyes",
-    what: "raised the Denial Prevention canary from 5% to 10%",
+    what: "raised the Ari canary from 5% to 10%",
     ws: "rcm",
     when: "07:10",
     to: "/control-centre/releases",
   },
   {
     who: "Kairos Engineering",
-    what: "staged Appeals Teammate 0.6.0",
+    what: "staged Remy 0.6.0",
     ws: "rcm",
     when: "06:45",
     to: "/control-centre/releases",

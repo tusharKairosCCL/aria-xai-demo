@@ -23,6 +23,7 @@ import {
   StageBadge,
   Stat,
 } from "@/components/aria/ui";
+import { AgentAvatar } from "@/components/aria/agent-avatar";
 import { AUTONOMY, ROLES, TEAMMATES, workspaceOf, type Role } from "@/lib/aria-data";
 import { useApp } from "@/lib/app-state";
 import { seo } from "@/lib/seo";
@@ -68,7 +69,8 @@ function AgentDetail() {
       <PageHeader
         eyebrow={`Agent Space · ${ws?.name ?? ""}`}
         title={agent.name}
-        desc={agent.outcome}
+        desc={agent.role ? `${agent.role} · ${agent.outcome}` : agent.outcome}
+        leading={<AgentAvatar t={agent} size={60} className="rounded-xl" />}
         actions={
           <>
             <RunPill run={state.run} />

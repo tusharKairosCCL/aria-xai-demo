@@ -44,7 +44,7 @@ const BLOCK_EVENTS: {
     when: "Today 11:20",
   },
   {
-    agent: "tm-claims",
+    agent: "clara",
     guardrail: "PHI in outbound message",
     severity: "Medium",
     when: "Today 09:47",
@@ -61,9 +61,9 @@ const BLOCK_EVENTS: {
     severity: "Medium",
     when: "Sat",
   },
-  { agent: "tm-claims", guardrail: "PHI in outbound message", severity: "Low", when: "Thu" },
+  { agent: "clara", guardrail: "PHI in outbound message", severity: "Low", when: "Thu" },
   {
-    agent: "tm-denials",
+    agent: "ari",
     guardrail: "Payer submission outside hours",
     severity: "Low",
     when: "Wed",

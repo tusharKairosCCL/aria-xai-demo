@@ -8,22 +8,28 @@ export function PageHeader({
   title,
   desc,
   actions,
+  leading,
 }: {
   eyebrow?: string;
   title: string;
   desc?: string;
   actions?: ReactNode;
+  /** Shown before the title block, e.g. an agent portrait. */
+  leading?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 px-8 pb-2 pt-7">
-      <div>
-        {eyebrow && (
-          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-            {eyebrow}
-          </div>
-        )}
-        <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
-        {desc && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{desc}</p>}
+      <div className="flex items-center gap-4">
+        {leading}
+        <div>
+          {eyebrow && (
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+              {eyebrow}
+            </div>
+          )}
+          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
+          {desc && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{desc}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

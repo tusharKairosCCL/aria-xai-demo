@@ -238,14 +238,14 @@ const CONTENT: Record<string, Content> = {
         label: "Workflows",
         rows: [
           {
-            name: "Claims Teammate",
-            detail: "Eligibility → Coding → Auth check → checkpoint → submit_claim",
+            name: "Clara · claims",
+            detail: "Eva (eligibility) → Cody (coding) → Ari (auth check) → checkpoint → submit_claim",
             scope: "Healthcare RCM",
             status: "Live",
           },
           {
-            name: "Denial Prevention Teammate",
-            detail: "Auth check → Coding check → flag to biller",
+            name: "Victor · denials and appeals",
+            detail: "Denial reason → retro-auth check with Ari → evidence → checkpoint → appeal",
             scope: "Healthcare RCM",
             status: "Canary",
           },

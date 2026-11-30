@@ -38,20 +38,20 @@ const SERIES: Record<Ws, Series> = {
       {
         label: "Missing prior auth",
         share: 44,
-        agent: "tm-denials",
-        agentName: "Denial Prevention",
+        agent: "ari",
+        agentName: "Ari, prior auth",
       },
-      { label: "Invalid CPT or modifier", share: 33, agent: "tm-claims", agentName: "Claims" },
+      { label: "Invalid CPT or modifier", share: 33, agent: "cody", agentName: "Cody, coding" },
       {
         label: "Eligibility mismatch",
         share: 23,
-        agent: "tm-eligibility",
-        agentName: "Eligibility",
+        agent: "eva",
+        agentName: "Eva, eligibility",
       },
     ],
     releases: {
-      3: { title: "Claims Teammate 1.1.0 to Production", agent: "tm-claims" },
-      8: { title: "Denial Prevention 0.9.0 to Canary", agent: "tm-denials" },
+      3: { title: "Clara 1.1.0 to Production", agent: "clara" },
+      8: { title: "Ari 0.9.0 to Canary", agent: "ari" },
     },
   },
   telecom: {
