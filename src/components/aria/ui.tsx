@@ -15,14 +15,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b bg-card px-8 py-5">
+    <div className="flex flex-wrap items-end justify-between gap-4 px-8 pb-2 pt-7">
       <div>
         {eyebrow && (
-          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             {eyebrow}
           </div>
         )}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy">{title}</h1>
+        <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
         {desc && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{desc}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -44,14 +44,14 @@ export function Panel({
   contentClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-lg border bg-card", className)}>
+    <section className={cn("card-shadow rounded-xl border bg-card", className)}>
       {title && (
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <div className="flex items-center justify-between gap-2 border-b px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
           {action}
         </div>
       )}
-      <div className={cn("p-4", contentClassName)}>{children}</div>
+      <div className={cn("p-5", contentClassName)}>{children}</div>
     </section>
   );
 }
@@ -120,7 +120,7 @@ export function SampleTag({ children = "Sample data" }: { children?: ReactNode }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="card-shadow rounded-xl border bg-card p-4">
       <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
       {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}

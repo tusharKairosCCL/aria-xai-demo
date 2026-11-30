@@ -42,12 +42,13 @@ export type NavGroup = { label?: string; items: NavItem[] };
 
 export const EXPERIENCES: Record<
   ExperienceId,
-  { label: string; home: string; blurb: string; groups: NavGroup[] }
+  { label: string; home: string; blurb: string; icon: LucideIcon; groups: NavGroup[] }
 > = {
   control: {
     label: "Control Centre",
     home: "/control-centre",
     blurb: "Govern, review and release",
+    icon: ShieldCheck,
     groups: [
       {
         items: [
@@ -200,6 +201,7 @@ export const EXPERIENCES: Record<
     label: "Agent Space",
     home: "/agents",
     blurb: "Watch live agents and the six subsystems",
+    icon: Bot,
     groups: [
       {
         items: [

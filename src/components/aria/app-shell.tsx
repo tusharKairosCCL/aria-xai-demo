@@ -3,11 +3,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bell,
   ChevronDown,
+  ChevronRight,
   Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Settings,
   Sun,
   X,
 } from "lucide-react";
@@ -125,66 +127,138 @@ export function AppShell({ children }: { children: ReactNode }) {
     [workspace],
   );
   const r = ROLES[role];
-  const renderItem = (it: NavItem, closeMobile = false) => (
-    <Link
-      key={`${it.label}-${it.to}`}
-      to={it.to as "/"}
-      title={collapsed ? it.label : undefined}
-      onClick={() => closeMobile && setMobileNav(false)}
-      className={cn(
-        "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",
-        active(it.to)
-          ? "bg-shell-active font-medium text-shell-foreground"
-          : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-        collapsed && "justify-center px-0",
-      )}
-    >
-      <it.icon className="h-4 w-4 shrink-0" />
-      {!collapsed && <span className="flex-1 truncate">{it.label}</span>}
-      {!collapsed && it.num && (
-        <span className="font-mono text-[10px] text-shell-muted">{it.num}</span>
-      )}
-    </Link>
-  );
-  const sidebar = (mobile = false) => (
-    <aside
-      className={cn(
-        "flex h-full shrink-0 flex-col bg-shell text-shell-foreground",
-        !mobile && "sticky top-0 hidden h-screen transition-all md:flex",
-        !mobile && (collapsed ? "w-14" : "w-60"),
-        mobile && "w-72",
-      )}
-    >
-      <div
+  const current = exp.groups.flatMap((g) => g.items).find((it) => active(it.to));
+  const ws = SAMPLE_WORKSPACES.find((w) => w.id === workspace);
+  const chromeField =
+    "h-9 border-shell-line bg-shell-active/60 text-shell-foreground hover:bg-shell-active [&_svg]:text-shell-muted";
+  const chromeBtn =
+    "grid h-9 w-9 place-items-center rounded-lg border border-shell-line text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground";
+
+  const renderItem = (it: NavItem, closeMobile = false) => {
+    const on = active(it.to);
+    const badge = it.to === "/control-centre/approvals" && pendingCount > 0 ? pendingCount : null;
+    return (
+      <Link
+        key={`${it.label}-${it.to}`}
+        to={it.to as "/"}
+        onClick={() => closeMobile && setMobileNav(false)}
+        aria-current={on ? "page" : undefined}
         className={cn(
-          "flex h-14 items-center gap-2 border-b border-shell-active px-3",
-          collapsed && !mobile && "justify-center",
+          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors",
+          on
+            ? "bg-shell-active font-medium text-shell-foreground"
+            : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
         )}
       >
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
-          A
-        </div>
-        {(!collapsed || mobile) && (
-          <div className="leading-tight">
-            <div className="text-sm font-semibold">ARIA XAI</div>
-            <div className="text-[11px] text-shell-muted">{exp.label}</div>
-          </div>
+        {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
+        <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
+        <span className="flex-1 truncate">{it.label}</span>
+        {badge !== null && (
+          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+            {badge}
+          </span>
         )}
+        {it.num && badge === null && (
+          <span className="font-mono text-[11px] text-shell-muted">{it.num}</span>
+        )}
+      </Link>
+    );
+  };
+
+  const rail = (mobile = false) => (
+    <div
+      className={cn(
+        "flex w-[72px] shrink-0 flex-col items-center gap-1 border-r border-shell-line bg-rail py-3",
+        !mobile && "sticky top-0 hidden h-screen md:flex",
+        mobile && "h-full",
+      )}
+    >
+      <Link
+        to="/control-centre"
+        aria-label="ARIA XAI home"
+        className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30"
+      >
+        A
+      </Link>
+      {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
+        const e = EXPERIENCES[id];
+        const on = experience === id;
+        return (
+          <Link
+            key={id}
+            to={e.home as "/"}
+            onClick={() => mobile && setMobileNav(false)}
+            aria-current={on ? "page" : undefined}
+            title={`${e.label} · ${e.blurb}`}
+            className={cn(
+              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] font-medium leading-tight transition-colors",
+              on
+                ? "bg-shell-active text-shell-foreground"
+                : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+            )}
+          >
+            <e.icon className={cn("h-5 w-5", on && "text-primary")} />
+            <span className="text-center">{e.label}</span>
+          </Link>
+        );
+      })}
+      <button
+        onClick={() => setSearchOpen(true)}
+        title="Search (⌘K)"
+        className="flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] font-medium text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
+      >
+        <Search className="h-5 w-5" />
+        Search
+      </button>
+      <div className="mt-auto flex flex-col items-center gap-2">
+        <Link
+          to={"/control-centre/settings" as "/"}
+          title="Settings"
+          className="grid h-10 w-10 place-items-center rounded-xl text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
+        >
+          <Settings className="h-5 w-5" />
+        </Link>
+        <div
+          title={`${r.person} · ${r.label}`}
+          className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line"
+        >
+          {r.initials}
+        </div>
+      </div>
+    </div>
+  );
+
+  const panel = (mobile = false) => (
+    <aside
+      className={cn(
+        "flex w-[248px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
+        !mobile && "sticky top-0 hidden h-screen md:flex",
+        !mobile && collapsed && "md:hidden",
+        mobile && "h-full",
+      )}
+    >
+      <div className="flex h-16 items-center gap-2 border-b border-shell-line px-4">
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
+            ARIA XAI
+          </div>
+          <div className="truncate text-[17px] font-semibold">{exp.label}</div>
+        </div>
         {mobile && (
           <button
             onClick={() => setMobileNav(false)}
-            className="ml-auto rounded p-1 text-shell-muted"
+            className="rounded p-1 text-shell-muted"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
-      <nav className="flex-1 space-y-3 overflow-y-auto p-2">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label={exp.label}>
         {exp.groups.map((g, gi) => (
           <div key={g.label ?? gi}>
-            {g.label && (!collapsed || mobile) && (
-              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-shell-muted">
+            {g.label && (
+              <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-shell-muted/80">
                 {g.label}
               </div>
             )}
@@ -192,75 +266,63 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      {!mobile && (
-        <button
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-          className={cn(
-            "flex items-center gap-2 border-t border-shell-active px-4 py-3 text-xs text-shell-muted hover:text-shell-foreground",
-            collapsed && "justify-center px-0",
-          )}
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" />
-          ) : (
-            <>
-              <PanelLeftClose className="h-4 w-4" />
-              Collapse
-            </>
-          )}
-        </button>
-      )}
+      <div className="m-3 rounded-xl border border-shell-line bg-shell-active/50 p-3 text-xs">
+        <div className="flex items-center gap-2 font-medium">
+          <span className="h-2 w-2 rounded-full bg-cyan-400" />
+          Sandbox · sample data
+        </div>
+        <div className="mt-1 truncate text-shell-muted">{ws?.name ?? "All workspaces"}</div>
+      </div>
     </aside>
   );
 
   return (
-    <div className="flex min-h-screen w-full">
-      {sidebar()}
+    <div className="flex min-h-screen w-full bg-background">
+      {rail()}
+      {panel()}
       {mobileNav && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 md:hidden"
+          className="fixed inset-0 z-50 bg-black/50 md:hidden"
           onClick={() => setMobileNav(false)}
         >
-          <div className="h-full" onClick={(e) => e.stopPropagation()}>
-            {sidebar(true)}
+          <div className="flex h-full w-fit" onClick={(e) => e.stopPropagation()}>
+            {rail(true)}
+            {panel(true)}
           </div>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur sm:px-5 lg:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-2 border-b border-shell-line bg-shell px-3 py-2 text-shell-foreground sm:px-5">
+          <button
+            className={cn(chromeBtn, "md:hidden")}
             onClick={() => setMobileNav(true)}
             aria-label="Open navigation"
           >
             <Menu className="h-4 w-4" />
-          </Button>
-          <nav
-            aria-label="Experience"
-            className="flex items-center rounded-md border bg-background p-0.5 text-[13px]"
+          </button>
+          <button
+            className={cn(chromeBtn, "hidden md:grid")}
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Show section menu" : "Hide section menu"}
           >
-            {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => (
-              <Link
-                key={id}
-                to={EXPERIENCES[id].home as "/"}
-                aria-current={experience === id ? "page" : undefined}
-                className={cn(
-                  "rounded px-3 py-1.5 font-medium transition-colors",
-                  experience === id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {EXPERIENCES[id].label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+          <div className="hidden items-center gap-1.5 text-sm lg:flex">
+            <span className="text-shell-muted">{exp.label}</span>
+            {current && current.to !== exp.home && (
+              <>
+                <ChevronRight className="h-3.5 w-3.5 text-shell-muted" />
+                <span className="font-medium">{current.label}</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2 lg:ml-4">
             <Select value="sandbox">
-              <SelectTrigger className="h-9 w-[130px]" aria-label="Environment">
+              <SelectTrigger className={cn(chromeField, "w-[128px]")} aria-label="Environment">
                 <span className="mr-1 h-2 w-2 rounded-full bg-cyan-400" />
                 <SelectValue />
               </SelectTrigger>
@@ -275,7 +337,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SelectContent>
             </Select>
             <Select value={workspace} onValueChange={(v) => setWorkspace(v as typeof workspace)}>
-              <SelectTrigger className="h-9 w-[185px] max-sm:w-[150px]" aria-label="Workspace">
+              <SelectTrigger
+                className={cn(chromeField, "w-[190px] max-sm:w-[150px]")}
+                aria-label="Workspace"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -287,35 +352,28 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SelectContent>
             </Select>
           </div>
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="hidden min-w-[160px] flex-1 items-center gap-2 rounded-md border bg-background px-3 py-2 text-left text-sm text-muted-foreground md:flex"
-            aria-label="Search"
-          >
-            <Search className="h-4 w-4" />
-            <span className="flex-1 truncate">Search agents, approvals, sections…</span>
-            <kbd className="rounded border px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
-          </button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded border border-dashed px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground 2xl:inline">
-              Sandbox · sample data
-            </span>
             <button
-              aria-label="Toggle theme"
-              onClick={toggleTheme}
-              className="grid h-9 w-9 place-items-center rounded-md border hover:bg-muted"
+              onClick={() => setSearchOpen(true)}
+              className="hidden h-9 w-[240px] items-center gap-2 rounded-lg border border-shell-line bg-shell-active/60 px-3 text-left text-sm text-shell-muted hover:text-shell-foreground xl:flex"
+              aria-label="Search"
             >
+              <Search className="h-4 w-4" />
+              <span className="flex-1 truncate">Search…</span>
+              <kbd className="rounded border border-shell-line px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
+            </button>
+            <button aria-label="Toggle theme" onClick={toggleTheme} className={chromeBtn}>
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <Popover>
               <PopoverTrigger asChild>
                 <button
                   aria-label={`Notifications${pendingCount ? `, ${pendingCount} items` : ""}`}
-                  className="relative grid h-9 w-9 place-items-center rounded-md border hover:bg-muted"
+                  className={cn(chromeBtn, "relative")}
                 >
                   <Bell className="h-4 w-4" />
                   {pendingCount > 0 && (
-                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] text-white">
+                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-white">
                       {pendingCount}
                     </span>
                   )}
@@ -353,17 +411,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Popover>
             <DropdownMenu>
               <DropdownMenuTrigger
-                className="flex items-center gap-2 rounded-md border px-2 py-1 hover:bg-muted"
+                className="flex items-center gap-2 rounded-lg border border-shell-line px-2 py-1 hover:bg-shell-active"
                 aria-label="Switch role"
               >
-                <div className="grid h-7 w-7 place-items-center rounded-full bg-navy text-[11px] font-semibold text-navy-foreground">
+                <div className="grid h-7 w-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                   {r.initials}
                 </div>
                 <div className="hidden text-left leading-tight md:block">
                   <div className="text-xs font-medium">{r.person}</div>
-                  <div className="text-[11px] text-muted-foreground">{r.label}</div>
+                  <div className="text-[11px] text-shell-muted">{r.label}</div>
                 </div>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel>View as (sample persona)</DropdownMenuLabel>
@@ -383,13 +441,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="flex w-full items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-left text-xs text-muted-foreground md:hidden"
-          >
-            <Search className="h-3.5 w-3.5" />
-            Search workspace…
-          </button>
         </header>
         <main className="min-w-0 flex-1">{children}</main>
       </div>
