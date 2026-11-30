@@ -117,11 +117,17 @@ const EVIDENCE: Record<string, Evidence> = {
   },
 };
 
+/** Evidence attached to requests filed in this session (e.g. rule changes from Rules). */
+const SESSION_EVIDENCE: Record<string, Evidence> = {};
+export function registerEvidence(id: string, e: Evidence) {
+  SESSION_EVIDENCE[id] = e;
+}
+
 export function evidenceFor(
   a: Approval,
   agentIdByName: (n: string) => string | undefined,
 ): Evidence {
-  const e = EVIDENCE[a.id];
+  const e = EVIDENCE[a.id] ?? SESSION_EVIDENCE[a.id];
   if (e) return e;
   // Raises requested in this session from an agent's page.
   const id = agentIdByName(a.subject);

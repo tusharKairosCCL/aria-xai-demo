@@ -68,7 +68,7 @@ const DEMO_GUIDE_URL = `${import.meta.env.BASE_URL}demo-guide/index.html`;
 /** Screens that have had their design pass; every other screen shows an Under review tag. */
 const REVISED = [
   "/control-centre",
-  "/control-centre/approvals",
+  "/control-centre/approvals","/control-centre/rules",
   "/agents",
   "/agents/core/cognitive-core",
   "/agents/core/motivation-engine",

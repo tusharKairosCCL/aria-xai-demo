@@ -16,6 +16,7 @@ import { Route as ControlCentreIndexRouteImport } from './routes/control-centre/
 import { Route as ControlCentreSectionRouteImport } from './routes/control-centre/$section'
 import { Route as ControlCentreApprovalsRouteImport } from './routes/control-centre/approvals'
 import { Route as ControlCentreReleasesRouteImport } from './routes/control-centre/releases'
+import { Route as ControlCentreRulesRouteImport } from './routes/control-centre/rules'
 import { Route as AgentsCoreEngineRouteImport } from './routes/agents/core/$engine'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const ControlCentreReleasesRoute = ControlCentreReleasesRouteImport.update({
   path: '/control-centre/releases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ControlCentreRulesRoute = ControlCentreRulesRouteImport.update({
+  id: '/control-centre/rules',
+  path: '/control-centre/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgentsCoreEngineRoute = AgentsCoreEngineRouteImport.update({
   id: '/agents/core/$engine',
   path: '/agents/core/$engine',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/control-centre/rules': typeof ControlCentreRulesRoute
   '/agents/': typeof AgentsIndexRoute
   '/control-centre/': typeof ControlCentreIndexRoute
   '/agents/core/$engine': typeof AgentsCoreEngineRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/control-centre/rules': typeof ControlCentreRulesRoute
   '/agents': typeof AgentsIndexRoute
   '/control-centre': typeof ControlCentreIndexRoute
   '/agents/core/$engine': typeof AgentsCoreEngineRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/control-centre/rules': typeof ControlCentreRulesRoute
   '/agents/': typeof AgentsIndexRoute
   '/control-centre/': typeof ControlCentreIndexRoute
   '/agents/core/$engine': typeof AgentsCoreEngineRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/control-centre/$section'
     | '/control-centre/approvals'
     | '/control-centre/releases'
+    | '/control-centre/rules'
     | '/agents/'
     | '/control-centre/'
     | '/agents/core/$engine'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/control-centre/$section'
     | '/control-centre/approvals'
     | '/control-centre/releases'
+    | '/control-centre/rules'
     | '/agents'
     | '/control-centre'
     | '/agents/core/$engine'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/control-centre/$section'
     | '/control-centre/approvals'
     | '/control-centre/releases'
+    | '/control-centre/rules'
     | '/agents/'
     | '/control-centre/'
     | '/agents/core/$engine'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   ControlCentreSectionRoute: typeof ControlCentreSectionRoute
   ControlCentreApprovalsRoute: typeof ControlCentreApprovalsRoute
   ControlCentreReleasesRoute: typeof ControlCentreReleasesRoute
+  ControlCentreRulesRoute: typeof ControlCentreRulesRoute
   AgentsIndexRoute: typeof AgentsIndexRoute
   ControlCentreIndexRoute: typeof ControlCentreIndexRoute
   AgentsCoreEngineRoute: typeof AgentsCoreEngineRoute
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ControlCentreReleasesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/control-centre/rules': {
+      id: '/control-centre/rules'
+      path: '/control-centre/rules'
+      fullPath: '/control-centre/rules'
+      preLoaderRoute: typeof ControlCentreRulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agents/core/$engine': {
       id: '/agents/core/$engine'
       path: '/agents/core/$engine'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   ControlCentreSectionRoute: ControlCentreSectionRoute,
   ControlCentreApprovalsRoute: ControlCentreApprovalsRoute,
   ControlCentreReleasesRoute: ControlCentreReleasesRoute,
+  ControlCentreRulesRoute: ControlCentreRulesRoute,
   AgentsIndexRoute: AgentsIndexRoute,
   ControlCentreIndexRoute: ControlCentreIndexRoute,
   AgentsCoreEngineRoute: AgentsCoreEngineRoute,

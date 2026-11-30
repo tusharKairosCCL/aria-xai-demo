@@ -35,7 +35,13 @@ type Ctx = {
   /** Decisions made in Approvals this session, by approval ID. */
   decisions: Record<string, ApprovalStatus>;
   recordDecision: (approvalId: string, status: ApprovalStatus) => void;
+  /** Files a request built elsewhere (e.g. a rule change from Rules). Returns its ID. */
+  submitRequest: (a: Omit<Approval, "id">) => string;
+  /** Unsubmitted rule edits, by rule ID (simulated, this session only). */
+  ruleDrafts: Record<string, RuleDraft>;
+  setRuleDraft: (ruleId: string, draft: RuleDraft | null) => void;
 };
+export type RuleDraft = { yaml: string; source?: string | undefined; saved: string };
 const AppCtx = createContext<Ctx | null>(null);
 
 const ROLE_KEYS = Object.keys(ROLES) as Role[];
@@ -51,6 +57,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
   const [requests, setRequests] = useState<Approval[]>([]);
   const [decisions, setDecisions] = useState<Record<string, ApprovalStatus>>({});
+  const [ruleDrafts, setRuleDrafts] = useState<Record<string, RuleDraft>>({});
+  const [nextId, setNextId] = useState(2150);
   useEffect(() => {
     const w = localStorage.getItem("aria-workspace");
     if (w === "all" || w === "rcm" || w === "telecom") setWorkspace(w);
@@ -124,6 +132,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         decisions,
         recordDecision: (approvalId, status) =>
           setDecisions((d) => ({ ...d, [approvalId]: status })),
+        submitRequest: (a) => {
+          const id = `AP-${nextId}`;
+          setNextId((n) => n + 1);
+          setRequests((r) => [{ ...a, id }, ...r]);
+          return id;
+        },
+        ruleDrafts,
+        setRuleDraft: (ruleId, draft) =>
+          setRuleDrafts((d) => {
+            const next = { ...d };
+            if (draft) next[ruleId] = draft;
+            else delete next[ruleId];
+            return next;
+          }),
       }}
     >
       {children}

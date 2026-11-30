@@ -351,7 +351,7 @@ function Fig({ label, value, sub }: { label: string; value: string; sub: string 
 
 const LN = "inline-block w-10 select-none pr-4 text-right text-[#4f5f74]";
 
-function YamlLine({ n, line }: { n: number; line: string }) {
+export function YamlLine({ n, line }: { n: number; line: string }) {
   const parts = useMemo(() => tokenize(line), [line]);
   return (
     <div className="px-2 hover:bg-white/5">
