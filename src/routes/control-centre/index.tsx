@@ -5,6 +5,7 @@ import { Panel, SampleTag } from "@/components/aria/ui";
 import { LivePulse } from "@/components/aria/live-pulse";
 import { KpiTiles } from "@/components/aria/overview-metrics";
 import { OutcomeChart } from "@/components/aria/outcome-chart";
+import { OrgSnapshot } from "@/components/aria/org-snapshot";
 import { useApp } from "@/lib/app-state";
 import {
   APPROVALS,
@@ -150,11 +151,6 @@ const CHANGES: Change[] = [
   },
 ];
 
-const WS_SPARK: Record<string, number[]> = {
-  rcm: [12, 14, 13, 16, 15, 18, 19],
-  telecom: [8, 9, 11, 10, 9, 8, 10],
-};
-
 function initials(name: string) {
   return name
     .replace("Dr. ", "")
@@ -190,6 +186,9 @@ function ControlOverview() {
   const changes = CHANGES.filter(
     (c) => workspace === "all" || c.ws === workspace || c.ws === "both",
   );
+  const pendingByWs = { rcm: 0, telecom: 0 };
+  for (const a of [...requests, ...APPROVALS])
+    if ((decisions[a.id] ?? a.status) === "Awaiting review") pendingByWs[a.workspace] += 1;
   const person = ROLES[role].person.replace("Dr. ", "").split(" ")[0];
 
   const queue: {
@@ -365,50 +364,18 @@ function ControlOverview() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <Panel title="Workspaces" contentClassName="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-5 py-2.5 font-medium">Workspace</th>
-                  <th className="px-3 py-2.5 font-medium">Bundle</th>
-                  <th className="px-3 py-2.5 font-medium">Agents</th>
-                  <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-5 py-2.5 font-medium">Decisions · 7 d</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workspaces.map((w) => {
-                  const ids = w.teammateIds ?? [];
-                  const stopped = ids.filter((id) => agents[id]?.run !== "Running").length;
-                  return (
-                    <tr key={w.id} className="border-b last:border-0">
-                      <td className="px-5 py-3">
-                        <div className="font-medium">{w.name}</div>
-                        <div className="text-xs text-muted-foreground">{w.org}</div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-xs">{w.bundle}</td>
-                      <td className="px-3 py-3">{ids.length}</td>
-                      <td className="px-3 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs">
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full",
-                              stopped ? "bg-warning" : "bg-teal",
-                            )}
-                          />
-                          {stopped ? `${stopped} paused` : "All running"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <Spark data={WS_SPARK[w.id] ?? []} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <Panel
+          title="Organisation snapshot"
+          action={
+            <Link
+              to={"/control-centre/organisation" as "/"}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Organisation &amp; Workspaces →
+            </Link>
+          }
+        >
+          <OrgSnapshot workspace={workspace} pendingByWs={pendingByWs} />
         </Panel>
         <Panel title="Autonomy map" action={<SampleTag />}>
           <div className="space-y-2">
@@ -451,24 +418,5 @@ function Avatar({ name, system }: { name: string; system?: boolean | undefined }
     >
       {system ? <Bot className="h-3.5 w-3.5" /> : initials(name)}
     </span>
-  );
-}
-
-function Spark({ data }: { data: number[] }) {
-  if (!data.length) return <span className="text-xs text-faint">Unavailable</span>;
-  const W = 90;
-  const H = 24;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const pts = data
-    .map(
-      (v, i) =>
-        `${(i * W) / (data.length - 1)},${H - 2 - ((v - min) * (H - 4)) / (max - min || 1)}`,
-    )
-    .join(" ");
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-6 w-24" aria-hidden>
-      <polyline points={pts} fill="none" stroke="var(--primary)" strokeWidth="1.75" />
-    </svg>
   );
 }
