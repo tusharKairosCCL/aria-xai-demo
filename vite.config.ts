@@ -9,10 +9,18 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// GitHub Pages build (`bun run build:pages`): a static single-page app served from
+// https://<user>.github.io/<repo>/. BASE_PATH is the repo path, e.g. "/aria-xai/".
+const pages = process.env["GITHUB_PAGES"] === "1";
+const base = pages ? (process.env["BASE_PATH"] ?? "/") : "/";
+
 export default defineConfig({
+  vite: { base },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(pages ? { spa: { enabled: true } } : {}),
   },
+  ...(pages ? { nitro: false as const } : {}),
 });

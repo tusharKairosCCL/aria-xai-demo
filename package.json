@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:pages": "GITHUB_PAGES=1 vite build && node scripts/pages-postbuild.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

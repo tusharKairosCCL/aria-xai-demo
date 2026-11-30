@@ -63,7 +63,8 @@ function isInWorkspace(workspace: WorkspaceId, teammateId: string) {
     teammateId,
   );
 }
-const DEMO_GUIDE_URL = "https://claude.ai/artifact/MproBReyzRdJWcHmeJ7Zpf";
+/** The annotated walkthrough, shipped with the app (public/demo-guide). */
+const DEMO_GUIDE_URL = `${import.meta.env.BASE_URL}demo-guide/index.html`;
 /** Screens that have had their design pass; every other screen shows an Under review tag. */
 const REVISED = [
   "/control-centre",

@@ -28,3 +28,15 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Demo on GitHub Pages
+
+The demo builds as a static single-page app and publishes with `.github/workflows/pages.yml`.
+
+1. Push this repo to GitHub, with `main` as the default branch.
+2. In the repo, open Settings › Pages and set Source to **GitHub Actions**.
+3. Push to `main` (or run the workflow by hand). The site appears at `https://<user>.github.io/<repo>/`.
+
+Build it locally with `BASE_PATH=/<repo>/ bun run build:pages`; the output is in `dist/client`.
+The demo guide ships with the app at `public/demo-guide/index.html` and opens from the
+**Demo guide** button in the top bar. All data in the demo is illustrative sample data.
