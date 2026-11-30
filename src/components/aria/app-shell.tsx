@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/app-state";
 import { AriaMark } from "@/components/aria/logo";
+import { Tip } from "@/components/aria/tip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   APPROVALS,
   ENGINES,
@@ -140,30 +142,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     const on = active(it.to);
     const badge = it.to === "/control-centre/approvals" && pendingCount > 0 ? pendingCount : null;
     return (
-      <Link
-        key={`${it.label}-${it.to}`}
-        to={it.to as "/"}
-        onClick={() => closeMobile && setMobileNav(false)}
-        aria-current={on ? "page" : undefined}
-        className={cn(
-          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-          on
-            ? "bg-shell-active font-medium text-shell-foreground"
-            : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-        )}
-      >
-        {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
-        <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
-        <span className="flex-1 truncate">{it.label}</span>
-        {badge !== null && (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-            {badge}
-          </span>
-        )}
-        {it.num && badge === null && (
-          <span className="font-mono text-xs text-shell-foreground/60">{it.num}</span>
-        )}
-      </Link>
+      <Tip key={`${it.label}-${it.to}`} label={it.label} desc={it.purpose}>
+        <Link
+          to={it.to as "/"}
+          onClick={() => closeMobile && setMobileNav(false)}
+          aria-current={on ? "page" : undefined}
+          className={cn(
+            "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            on
+              ? "bg-shell-active font-medium text-shell-foreground"
+              : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+          )}
+        >
+          {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
+          <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
+          <span className="flex-1 truncate">{it.label}</span>
+          {badge !== null && (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+              {badge}
+            </span>
+          )}
+          {it.num && badge === null && (
+            <span className="font-mono text-xs text-shell-foreground/60">{it.num}</span>
+          )}
+        </Link>
+      </Tip>
     );
   };
 
@@ -175,68 +178,74 @@ export function AppShell({ children }: { children: ReactNode }) {
         mobile && "h-full",
       )}
     >
-      <Link
-        to="/control-centre"
-        aria-label="ARIA XAI home"
-        className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
-      >
-        <AriaMark className="h-8 w-8" />
-      </Link>
+      <Tip label="ARIA XAI" desc="Back to the Control Centre Overview">
+        <Link
+          to="/control-centre"
+          aria-label="ARIA XAI home"
+          className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
+        >
+          <AriaMark className="h-8 w-8" />
+        </Link>
+      </Tip>
       {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
         const e = EXPERIENCES[id];
         const on = experience === id && !settingsOn;
         return (
-          <Link
-            key={id}
-            to={e.home as "/"}
-            onClick={() => mobile && setMobileNav(false)}
-            aria-current={on ? "page" : undefined}
-            title={`${e.label} · ${e.blurb}`}
-            className={cn(
-              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-              on
-                ? "bg-shell-active text-shell-foreground"
-                : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-            )}
-          >
-            <e.icon className={cn("h-5 w-5", on && "text-primary")} />
-            <span className="text-center">{e.label}</span>
-          </Link>
+          <Tip key={id} label={e.label} desc={e.blurb}>
+            <Link
+              to={e.home as "/"}
+              onClick={() => mobile && setMobileNav(false)}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                on
+                  ? "bg-shell-active text-shell-foreground"
+                  : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+              )}
+            >
+              <e.icon className={cn("h-5 w-5", on && "text-primary")} />
+              <span className="text-center">{e.label}</span>
+            </Link>
+          </Tip>
         );
       })}
-      <Link
-        to={"/control-centre/settings" as "/"}
-        onClick={() => mobile && setMobileNav(false)}
-        aria-current={settingsOn ? "page" : undefined}
-        title="Settings"
-        className={cn(
-          "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-          settingsOn
-            ? "bg-shell-active text-shell-foreground"
-            : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-        )}
-      >
-        <Settings className={cn("h-5 w-5", settingsOn && "text-primary")} />
-        Settings
-      </Link>
-      <button
-        onClick={() => setSearchOpen(true)}
-        title="Search (⌘K)"
-        className={cn(
-          "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-          "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-        )}
-      >
-        <Search className="h-5 w-5" />
-        Search
-      </button>
-      <div className="mt-auto flex flex-col items-center gap-2">
-        <div
-          title={`${r.person} · ${r.label}`}
-          className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line"
+      <Tip label="Settings" desc="Platform preferences">
+        <Link
+          to={"/control-centre/settings" as "/"}
+          onClick={() => mobile && setMobileNav(false)}
+          aria-current={settingsOn ? "page" : undefined}
+          className={cn(
+            "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            settingsOn
+              ? "bg-shell-active text-shell-foreground"
+              : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+          )}
         >
-          {r.initials}
-        </div>
+          <Settings className={cn("h-5 w-5", settingsOn && "text-primary")} />
+          Settings
+        </Link>
+      </Tip>
+      <Tip label="Search  ⌘K" desc="Find agents, subsystems, approvals and sections">
+        <button
+          onClick={() => setSearchOpen(true)}
+          className={cn(
+            "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+          )}
+        >
+          <Search className="h-5 w-5" />
+          Search
+        </button>
+      </Tip>
+      <div className="mt-auto flex flex-col items-center gap-2">
+        <Tip label={r.person} desc={`Viewing as ${r.label}. Switch persona from the top bar.`}>
+          <div
+            tabIndex={0}
+            className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line"
+          >
+            {r.initials}
+          </div>
+        </Tip>
       </div>
     </div>
   );
@@ -292,186 +301,224 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background">
-      {rail()}
-      {panel()}
-      {mobileNav && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 md:hidden"
-          onClick={() => setMobileNav(false)}
-        >
-          <div className="flex h-full w-fit" onClick={(e) => e.stopPropagation()}>
-            {rail(true)}
-            {panel(true)}
-          </div>
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-2 border-b border-shell-line bg-shell px-3 py-2 text-shell-foreground sm:px-5">
-          <button
-            className={cn(chromeBtn, "md:hidden")}
-            onClick={() => setMobileNav(true)}
-            aria-label="Open navigation"
+    <TooltipProvider delayDuration={250} skipDelayDuration={150}>
+      <div className="flex min-h-screen w-full bg-background">
+        {rail()}
+        {panel()}
+        {mobileNav && (
+          <div
+            className="fixed inset-0 z-50 bg-black/50 md:hidden"
+            onClick={() => setMobileNav(false)}
           >
-            <Menu className="h-4 w-4" />
-          </button>
-          <button
-            className={cn(chromeBtn, "hidden md:grid")}
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Show section menu" : "Hide section menu"}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-          <div className="hidden items-center gap-1.5 text-[15px] lg:flex">
-            <span className="text-shell-muted">{exp.label}</span>
-            {current && current.to !== exp.home && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-shell-muted" />
-                <span className="font-medium">{current.label}</span>
-              </>
-            )}
+            <div className="flex h-full w-fit" onClick={(e) => e.stopPropagation()}>
+              {rail(true)}
+              {panel(true)}
+            </div>
           </div>
-          <div className="flex items-center gap-2 lg:ml-4">
-            <Select value="sandbox">
-              <SelectTrigger className={cn(chromeField, "w-[128px]")} aria-label="Environment">
-                <span className="mr-1 h-2 w-2 rounded-full bg-cyan-400" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sandbox">Sandbox</SelectItem>
-                <SelectItem value="staging" disabled>
-                  Staging · unavailable
-                </SelectItem>
-                <SelectItem value="production" disabled>
-                  Production · unavailable
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={workspace} onValueChange={(v) => setWorkspace(v as typeof workspace)}>
-              <SelectTrigger
-                className={cn(chromeField, "w-[190px] max-sm:w-[150px]")}
-                aria-label="Workspace"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SAMPLE_WORKSPACES.map((w) => (
-                  <SelectItem key={w.id} value={w.id}>
-                    {w.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <button aria-label="Toggle theme" onClick={toggleTheme} className={chromeBtn}>
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-2 border-b border-shell-line bg-shell px-3 py-2 text-shell-foreground sm:px-5">
+            <button
+              className={cn(chromeBtn, "md:hidden")}
+              onClick={() => setMobileNav(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="h-4 w-4" />
             </button>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  aria-label={`Notifications${pendingCount ? `, ${pendingCount} items` : ""}`}
-                  className={cn(chromeBtn, "relative")}
+            <Tip
+              side="bottom"
+              label={collapsed ? "Show section menu" : "Hide section menu"}
+              desc="More room for the page; the icon rail stays"
+            >
+              <button
+                className={cn(chromeBtn, "hidden md:grid")}
+                onClick={() => setCollapsed((c) => !c)}
+                aria-label={collapsed ? "Show section menu" : "Hide section menu"}
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" />
+                )}
+              </button>
+            </Tip>
+            <div className="hidden items-center gap-1.5 text-[15px] lg:flex">
+              <span className="text-shell-muted">{exp.label}</span>
+              {current && current.to !== exp.home && (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-shell-muted" />
+                  <span className="font-medium">{current.label}</span>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-2 lg:ml-4">
+              <Select value="sandbox">
+                <Tip
+                  side="bottom"
+                  label="Environment"
+                  desc="Sandbox runs on sample data. Staging and Production are not available in this demo."
                 >
-                  <Bell className="h-4 w-4" />
-                  {pendingCount > 0 && (
-                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-white">
-                      {pendingCount}
-                    </span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-80">
-                <div className="mb-2 flex items-center justify-between">
-                  <strong className="text-sm">Notifications</strong>
-                  <span className="text-[10px] text-muted-foreground">Sample workspace</span>
-                </div>
-                <div className="space-y-2">
-                  {pendingReviews.map((review) => (
-                    <Link
-                      key={review.id}
-                      className="block rounded-md border p-2 text-sm hover:bg-muted"
-                      to="/control-centre/approvals"
-                      search={{ reviewId: review.id }}
-                    >
-                      <span className="font-medium">
-                        {review.id} ·{" "}
-                        {review.assignee === ROLES[role].person
-                          ? "waiting for your decision"
-                          : "waiting for review"}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {review.title} · Open Approvals
-                      </span>
-                    </Link>
-                  ))}
-                  {pendingCount === 0 && (
-                    <p className="py-3 text-sm text-muted-foreground">No sample notifications.</p>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className="flex items-center gap-2 rounded-lg border border-shell-line px-2 py-1 hover:bg-shell-active"
-                aria-label="Switch role"
-              >
-                <div className="grid h-7 w-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
-                  {r.initials}
-                </div>
-                <div className="hidden text-left leading-tight md:block">
-                  <div className="text-sm font-medium">{r.person}</div>
-                  <div className="text-xs text-shell-muted">{r.label}</div>
-                </div>
-                <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
-                <DropdownMenuLabel>View as (sample persona)</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {(Object.keys(ROLES) as Role[]).map((k) => (
-                  <DropdownMenuItem
-                    key={k}
-                    onClick={() => setRole(k)}
-                    className={cn("flex-col items-start gap-0", role === k && "bg-accent")}
+                  <SelectTrigger className={cn(chromeField, "w-[128px]")} aria-label="Environment">
+                    <span className="mr-1 h-2 w-2 rounded-full bg-cyan-400" />
+                    <SelectValue />
+                  </SelectTrigger>
+                </Tip>
+                <SelectContent>
+                  <SelectItem value="sandbox">Sandbox</SelectItem>
+                  <SelectItem value="staging" disabled>
+                    Staging · unavailable
+                  </SelectItem>
+                  <SelectItem value="production" disabled>
+                    Production · unavailable
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={workspace} onValueChange={(v) => setWorkspace(v as typeof workspace)}>
+                <Tip
+                  side="bottom"
+                  label="Workspace"
+                  desc="Filters the whole app to one client workspace, or shows all"
+                >
+                  <SelectTrigger
+                    className={cn(chromeField, "w-[190px] max-sm:w-[150px]")}
+                    aria-label="Workspace"
                   >
-                    <span className="text-sm font-medium">
-                      {ROLES[k].label} · {ROLES[k].person}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{ROLES[k].blurb}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
-        <main className="min-w-0 flex-1">{children}</main>
+                    <SelectValue />
+                  </SelectTrigger>
+                </Tip>
+                <SelectContent>
+                  {SAMPLE_WORKSPACES.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <Tip side="bottom" label={theme === "dark" ? "Light mode" : "Dark mode"}>
+                <button aria-label="Toggle theme" onClick={toggleTheme} className={chromeBtn}>
+                  {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </button>
+              </Tip>
+              <Popover>
+                <Tip
+                  side="bottom"
+                  label="Notifications"
+                  desc={
+                    pendingCount
+                      ? `${pendingCount} approval${pendingCount === 1 ? "" : "s"} waiting`
+                      : "Nothing waiting"
+                  }
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      aria-label={`Notifications${pendingCount ? `, ${pendingCount} items` : ""}`}
+                      className={cn(chromeBtn, "relative")}
+                    >
+                      <Bell className="h-4 w-4" />
+                      {pendingCount > 0 && (
+                        <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-white">
+                          {pendingCount}
+                        </span>
+                      )}
+                    </button>
+                  </PopoverTrigger>
+                </Tip>
+                <PopoverContent align="end" className="w-80">
+                  <div className="mb-2 flex items-center justify-between">
+                    <strong className="text-sm">Notifications</strong>
+                    <span className="text-[10px] text-muted-foreground">Sample workspace</span>
+                  </div>
+                  <div className="space-y-2">
+                    {pendingReviews.map((review) => (
+                      <Link
+                        key={review.id}
+                        className="block rounded-md border p-2 text-sm hover:bg-muted"
+                        to="/control-centre/approvals"
+                        search={{ reviewId: review.id }}
+                      >
+                        <span className="font-medium">
+                          {review.id} ·{" "}
+                          {review.assignee === ROLES[role].person
+                            ? "waiting for your decision"
+                            : "waiting for review"}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {review.title} · Open Approvals
+                        </span>
+                      </Link>
+                    ))}
+                    {pendingCount === 0 && (
+                      <p className="py-3 text-sm text-muted-foreground">No sample notifications.</p>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <DropdownMenu>
+                <Tip
+                  side="bottom"
+                  label="Switch persona"
+                  desc="View the demo as another role. What you can approve or control changes with it."
+                >
+                  <DropdownMenuTrigger
+                    className="flex items-center gap-2 rounded-lg border border-shell-line px-2 py-1 hover:bg-shell-active"
+                    aria-label="Switch role"
+                  >
+                    <div className="grid h-7 w-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                      {r.initials}
+                    </div>
+                    <div className="hidden text-left leading-tight md:block">
+                      <div className="text-sm font-medium">{r.person}</div>
+                      <div className="text-xs text-shell-muted">{r.label}</div>
+                    </div>
+                    <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
+                  </DropdownMenuTrigger>
+                </Tip>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel>View as (sample persona)</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {(Object.keys(ROLES) as Role[]).map((k) => (
+                    <DropdownMenuItem
+                      key={k}
+                      onClick={() => setRole(k)}
+                      className={cn("flex-col items-start gap-0", role === k && "bg-accent")}
+                    >
+                      <span className="text-sm font-medium">
+                        {ROLES[k].label} · {ROLES[k].person}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{ROLES[k].blurb}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+          <main className="min-w-0 flex-1">{children}</main>
+        </div>
+        <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
+          <Command>
+            <CommandInput placeholder="Search agents, subsystems, approvals, sections…" />
+            <CommandList>
+              <CommandEmpty>No matching records found.</CommandEmpty>
+              {searchItems.map((item) => (
+                <CommandItem
+                  key={`${item.label}-${item.to}`}
+                  value={`${item.label} ${item.detail} ${item.keywords}`}
+                  onSelect={() => {
+                    setSearchOpen(false);
+                    void navigate({ to: item.to as "/" });
+                  }}
+                >
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <span>{item.label}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{item.detail}</span>
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </CommandDialog>
       </div>
-      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <Command>
-          <CommandInput placeholder="Search agents, subsystems, approvals, sections…" />
-          <CommandList>
-            <CommandEmpty>No matching records found.</CommandEmpty>
-            {searchItems.map((item) => (
-              <CommandItem
-                key={`${item.label}-${item.to}`}
-                value={`${item.label} ${item.detail} ${item.keywords}`}
-                onSelect={() => {
-                  setSearchOpen(false);
-                  void navigate({ to: item.to as "/" });
-                }}
-              >
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <span>{item.label}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{item.detail}</span>
-              </CommandItem>
-            ))}
-          </CommandList>
-        </Command>
-      </CommandDialog>
-    </div>
+    </TooltipProvider>
   );
 }
