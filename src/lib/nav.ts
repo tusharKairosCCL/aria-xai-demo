@@ -80,7 +80,6 @@ export const EXPERIENCES: Record<
             to: "/control-centre/rules",
             label: "Rules",
             icon: FileCog,
-            num: "01",
             purpose: "Rules and thresholds in force; propose a change and see its impact.",
             planned: [
               "Rules in force by workspace and bundle, with citations",
@@ -92,7 +91,6 @@ export const EXPERIENCES: Record<
             to: "/control-centre/policies",
             label: "Policies",
             icon: ShieldCheck,
-            num: "06",
             purpose: "Risk tiers and approval policies that every agent must follow.",
             planned: [
               "Risk tier for each action (e.g. submit_claim: High)",
@@ -104,7 +102,6 @@ export const EXPERIENCES: Record<
             to: "/control-centre/sentinel",
             label: "Governance Sentinel",
             icon: Activity,
-            num: "06",
             purpose: "Incidents, guardrails, egress and the kill switch.",
             planned: [
               "Open incidents and watchdog alerts",
