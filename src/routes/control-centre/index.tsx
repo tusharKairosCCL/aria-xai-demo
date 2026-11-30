@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, Gauge, ShieldAlert, Sparkles, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Panel, SampleTag } from "@/components/aria/ui";
 import { LivePulse } from "@/components/aria/live-pulse";
+import { KpiTiles } from "@/components/aria/overview-metrics";
 import { useApp } from "@/lib/app-state";
 import {
   APPROVALS,
@@ -43,7 +43,7 @@ const CHANGES = [
   },
   {
     who: "Ryan Brooks",
-    what: "Paused Billing Dispute Teammate after 2 blocks",
+    what: "Paused, then resumed, B2C Sales after a high-severity block",
     ws: "telecom",
     when: "07:31",
   },
@@ -84,13 +84,6 @@ function ControlOverview() {
 
   const inScope = (id: string) => workspace === "all" || workspaceOf(id)?.id === workspace;
   const team = TEAMMATES.filter((t) => inScope(t.id));
-  const live = team.filter((t) => t.sample.decisions > 0);
-  const decisionsTotal = live.reduce((s, t) => s + t.sample.decisions, 0);
-  const weighted = (k: "escalated" | "agreement") =>
-    decisionsTotal
-      ? live.reduce((s, t) => s + t.sample[k] * t.sample.decisions, 0) / decisionsTotal
-      : 0;
-  const blocks = team.reduce((s, t) => s + t.sample.blocks, 0);
   const paused = team.filter((t) => agents[t.id]?.run !== "Running");
   const pending = [...requests, ...APPROVALS].filter(
     (a) =>
@@ -207,42 +200,7 @@ function ControlOverview() {
             )}
           </ul>
         </Panel>
-        <div className="grid content-start gap-3 sm:grid-cols-2">
-          <Tile
-            icon={<Sparkles className="h-4 w-4" />}
-            tint="bg-accent text-primary"
-            label="Decisions, 7 days"
-            value={decisionsTotal.toLocaleString("en-US")}
-            delta="6.2%"
-            up
-            good
-          />
-          <Tile
-            icon={<Users className="h-4 w-4" />}
-            tint="bg-warning-soft text-warning"
-            label="Escalated"
-            value={`${weighted("escalated").toFixed(1)}%`}
-            delta="0.9 pt"
-            good
-          />
-          <Tile
-            icon={<Gauge className="h-4 w-4" />}
-            tint="bg-teal-soft text-teal"
-            label="Expert agreement"
-            value={`${weighted("agreement").toFixed(1)}%`}
-            delta="0.4 pt"
-            up
-            good
-          />
-          <Tile
-            icon={<ShieldAlert className="h-4 w-4" />}
-            tint="bg-violet-soft text-violet"
-            label="Guardrail blocks"
-            value={String(blocks)}
-            delta="2"
-            up
-          />
-        </div>
+        <KpiTiles team={team} workspace={workspace} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
@@ -358,43 +316,6 @@ function ControlOverview() {
           </table>
         </div>
       </Panel>
-    </div>
-  );
-}
-
-function Tile({
-  icon,
-  tint,
-  label,
-  value,
-  delta,
-  up,
-  good,
-}: {
-  icon: ReactNode;
-  tint: string;
-  label: string;
-  value: string;
-  delta: string;
-  up?: boolean;
-  good?: boolean;
-}) {
-  return (
-    <div className="card-shadow rounded-xl border bg-card p-4">
-      <div className="flex items-center justify-between">
-        <span className={cn("grid h-9 w-9 place-items-center rounded-lg", tint)}>{icon}</span>
-        <span
-          className={cn(
-            "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium",
-            good ? "bg-teal-soft text-teal" : "bg-warning-soft text-warning",
-          )}
-        >
-          {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-          {delta}
-        </span>
-      </div>
-      <div className="mt-4 text-[26px] font-semibold leading-none tabular-nums">{value}</div>
-      <div className="mt-1.5 text-sm text-muted-foreground">{label}</div>
     </div>
   );
 }

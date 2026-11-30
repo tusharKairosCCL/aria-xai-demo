@@ -20,9 +20,21 @@ import { useApp } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
+const KINDS: ApprovalKind[] = [
+  "Rule change",
+  "Learned procedure",
+  "Policy change",
+  "Autonomy change",
+];
+
 export const Route = createFileRoute("/control-centre/approvals")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { reviewId?: string | undefined; kind?: ApprovalKind | undefined } => ({
     reviewId: typeof search["reviewId"] === "string" ? search["reviewId"] : undefined,
+    kind: KINDS.includes(search["kind"] as ApprovalKind)
+      ? (search["kind"] as ApprovalKind)
+      : undefined,
   }),
   head: () =>
     seo(
@@ -32,12 +44,6 @@ export const Route = createFileRoute("/control-centre/approvals")({
   component: Approvals,
 });
 
-const KINDS: ApprovalKind[] = [
-  "Rule change",
-  "Learned procedure",
-  "Policy change",
-  "Autonomy change",
-];
 const STATUS_TONE: Record<ApprovalStatus, "blue" | "warn" | "teal"> = {
   "Awaiting review": "blue",
   "Changes requested": "warn",
@@ -45,7 +51,7 @@ const STATUS_TONE: Record<ApprovalStatus, "blue" | "warn" | "teal"> = {
 };
 
 function Approvals() {
-  const { reviewId } = Route.useSearch();
+  const { reviewId, kind: kindParam } = Route.useSearch();
   const { role, workspace, requests, setAutonomy, decisions: decided, recordDecision } = useApp();
   const me = ROLES[role].person;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
@@ -57,8 +63,10 @@ function Approvals() {
         .filter((a) => workspace === "all" || a.workspace === workspace),
     [requests, decided, workspace],
   );
-  const [kind, setKind] = useState<"all" | ApprovalKind>("all");
-  const [selId, setSelId] = useState(reviewId ?? items[0]?.id);
+  const [kind, setKind] = useState<"all" | ApprovalKind>(kindParam ?? "all");
+  const [selId, setSelId] = useState(
+    reviewId ?? items.find((i) => !kindParam || i.kind === kindParam)?.id,
+  );
   useEffect(() => {
     if (reviewId && items.some((i) => i.id === reviewId)) setSelId(reviewId);
   }, [reviewId, items]);

@@ -2,9 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader, Panel, Pill, RunPill, SampleTag, StageBadge } from "@/components/aria/ui";
 import { TEAMMATES, workspaceOf, type Teammate } from "@/lib/aria-data";
 import { useApp } from "@/lib/app-state";
+import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
+type SortKey = "decisions" | "escalated" | "blocks";
+const SORTS: SortKey[] = ["decisions", "escalated", "blocks"];
+
 export const Route = createFileRoute("/agents/")({
+  validateSearch: (search: Record<string, unknown>): { sort?: SortKey | undefined } => ({
+    sort: SORTS.includes(search["sort"] as SortKey) ? (search["sort"] as SortKey) : undefined,
+  }),
   head: () => seo("Active agents", "Every agent running, with its stage, health and autonomy."),
   component: ActiveAgents,
 });
@@ -13,10 +20,26 @@ const LIVE: Teammate["stage"][] = ["Canary", "Production"];
 
 function ActiveAgents() {
   const { workspace, agents } = useApp();
+  const { sort } = Route.useSearch();
   const inScope = TEAMMATES.filter(
     (t) => workspace === "all" || workspaceOf(t.id)?.id === workspace,
   );
-  const live = inScope.filter((t) => LIVE.includes(t.stage));
+  const live = inScope
+    .filter((t) => LIVE.includes(t.stage))
+    .sort((a, b) => (sort ? b.sample[sort] - a.sample[sort] : 0));
+  const th = (key: SortKey, label: string) => (
+    <th className={cn("px-4 py-2 text-right font-medium", sort === key && "text-foreground")}>
+      <Link
+        to="/agents"
+        search={{ sort: sort === key ? undefined : key }}
+        className="hover:text-foreground"
+        aria-sort={sort === key ? "descending" : undefined}
+      >
+        {label}
+        {sort === key && " ↓"}
+      </Link>
+    </th>
+  );
   const pipeline = inScope.filter((t) => !LIVE.includes(t.stage));
   const needsLook = live.filter((t) => agents[t.id]?.run !== "Running");
   return (
@@ -45,9 +68,9 @@ function ActiveAgents() {
                   <th className="px-4 py-2 font-medium">Status</th>
                   <th className="px-4 py-2 font-medium">Stage</th>
                   <th className="px-4 py-2 font-medium">Autonomy</th>
-                  <th className="px-4 py-2 text-right font-medium">Decisions · 7d</th>
-                  <th className="px-4 py-2 text-right font-medium">Escalated</th>
-                  <th className="px-4 py-2 text-right font-medium">Blocks</th>
+                  {th("decisions", "Decisions · 7d")}
+                  {th("escalated", "Escalated")}
+                  {th("blocks", "Blocks")}
                 </tr>
               </thead>
               <tbody className="divide-y">
