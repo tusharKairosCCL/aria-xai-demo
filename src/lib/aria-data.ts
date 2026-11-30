@@ -454,7 +454,7 @@ export const RECENT_CHANGES = [
 ];
 
 export type ApprovalKind =
-  "Rule change" | "Learned procedure" | "Policy change" | "Autonomy change";
+  "Rule change" | "Learned procedure" | "Learned fact" | "Policy change" | "Autonomy change";
 export type ApprovalStatus = "Awaiting review" | "Changes requested" | "Approved";
 export type Approval = {
   id: string;
@@ -475,6 +475,26 @@ export type Approval = {
   diff: { t: " " | "+" | "-"; s: string }[];
 };
 export const APPROVALS: Approval[] = [
+  {
+    id: "AP-2044",
+    kind: "Learned fact",
+    title: "LF-0112 · CPT 0937T maps to the M54 diagnosis group",
+    subject: "Cody",
+    workspace: "rcm",
+    author: "Knowledge Fabric",
+    assignee: "Dr. Michael Grant",
+    submitted: "Yesterday",
+    status: "Awaiting review",
+    risk: "Low",
+    basis: "CPT 2026 Q4 release, plus 42 coder confirmations at Halden (sample)",
+    impact: "Cody suggests M54 diagnoses for 0937T instead of asking a coder",
+    diff: [
+      { t: " ", s: "entity: CPT 0937T" },
+      { t: "+", s: "supported_by_icd10: [M54.5, M54.16, M54.17]" },
+      { t: "+", s: "source: cpt-2026-q4 · coder confirmations (42)" },
+      { t: "+", s: "scope: halden-health   # not shared with other clients" },
+    ],
+  },
   {
     id: "AP-2041",
     kind: "Rule change",
@@ -508,7 +528,8 @@ export const APPROVALS: Approval[] = [
     submitted: "Yesterday",
     status: "Awaiting review",
     risk: "Medium",
-    basis: "Motivation Engine pattern PAT-0042: experts did this in 212 of 260 CO-197 cases (sample)",
+    basis:
+      "Motivation Engine pattern PAT-0042: experts did this in 212 of 260 CO-197 cases (sample)",
     impact: "Victor requests retro-auth instead of appealing when the window is open",
     diff: [
       { t: " ", s: "when: denial.code == CO-197" },

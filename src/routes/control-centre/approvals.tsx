@@ -23,6 +23,7 @@ import { seo } from "@/lib/seo";
 const KINDS: ApprovalKind[] = [
   "Rule change",
   "Learned procedure",
+  "Learned fact",
   "Policy change",
   "Autonomy change",
 ];

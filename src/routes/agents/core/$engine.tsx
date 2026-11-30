@@ -6,6 +6,7 @@ import { EXPERIENCES } from "@/lib/nav";
 import { seo } from "@/lib/seo";
 import { CognitiveCoreView } from "@/components/aria/cognitive-core";
 import { MotivationEngineView } from "@/components/aria/motivation-engine";
+import { KnowledgeFabricView } from "@/components/aria/knowledge-fabric";
 
 // Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
 // Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
@@ -450,6 +451,8 @@ function EnginePage() {
         <CognitiveCoreView />
       ) : slug === "motivation-engine" ? (
         <MotivationEngineView />
+      ) : slug === "knowledge-fabric" ? (
+        <KnowledgeFabricView />
       ) : (
         <div className="space-y-6 p-8">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
