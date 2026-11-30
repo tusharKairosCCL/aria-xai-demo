@@ -4,6 +4,7 @@ import { PageHeader, Panel, Pill, SampleTag, Stat } from "@/components/aria/ui";
 import { BUNDLES, ENGINES } from "@/lib/aria-data";
 import { EXPERIENCES } from "@/lib/nav";
 import { seo } from "@/lib/seo";
+import { CognitiveCoreView } from "@/components/aria/cognitive-core";
 
 // Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
 // Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
@@ -239,7 +240,8 @@ const CONTENT: Record<string, Content> = {
         rows: [
           {
             name: "Clara · claims",
-            detail: "Eva (eligibility) → Cody (coding) → Ari (auth check) → checkpoint → submit_claim",
+            detail:
+              "Eva (eligibility) → Cody (coding) → Ari (auth check) → checkpoint → submit_claim",
             scope: "Healthcare RCM",
             status: "Live",
           },
@@ -443,84 +445,92 @@ function EnginePage() {
           </>
         }
       />
-      <div className="space-y-6 p-8">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {c.stats.map(([l, v]) => (
-            <Stat key={l} label={l} value={v} />
-          ))}
-        </div>
-        <Tabs defaultValue="0">
-          <TabsList>
-            {c.tabs.map((t, i) => (
-              <TabsTrigger key={t.label} value={String(i)}>
-                {t.label}
-              </TabsTrigger>
+      {slug === "cognitive-core" ? (
+        <CognitiveCoreView />
+      ) : (
+        <div className="space-y-6 p-8">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {c.stats.map(([l, v]) => (
+              <Stat key={l} label={l} value={v} />
             ))}
-            <TabsTrigger value="versions">Bundle versions</TabsTrigger>
-          </TabsList>
-          {c.tabs.map((t, i) => (
-            <TabsContent key={t.label} value={String(i)}>
-              <Panel
-                title={t.label}
-                action={
-                  c.changeIn && (
-                    <span className="text-xs text-muted-foreground">
-                      Read-only · changes in{" "}
-                      <Link to={c.changeIn.to as "/"} className="text-primary hover:underline">
-                        {c.changeIn.label}
-                      </Link>
-                    </span>
-                  )
-                }
-              >
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted-foreground">
-                    <tr>
-                      <th className="pb-2">Name</th>
-                      <th className="pb-2">Detail</th>
-                      <th className="pb-2">Scope</th>
-                      <th className="pb-2 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {t.rows.map((r) => (
-                      <tr key={r.name}>
-                        <td className="py-2.5 font-medium">{r.name}</td>
-                        <td className="text-muted-foreground">{r.detail}</td>
-                        <td>
-                          <Pill>{r.scope}</Pill>
-                        </td>
-                        <td className="text-right">
-                          <Pill tone={STATUS_TONE[r.status] ?? "muted"}>{r.status}</Pill>
-                        </td>
+          </div>
+          <Tabs defaultValue="0">
+            <TabsList>
+              {c.tabs.map((t, i) => (
+                <TabsTrigger key={t.label} value={String(i)}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
+              <TabsTrigger value="versions">Bundle versions</TabsTrigger>
+            </TabsList>
+            {c.tabs.map((t, i) => (
+              <TabsContent key={t.label} value={String(i)}>
+                <Panel
+                  title={t.label}
+                  action={
+                    c.changeIn && (
+                      <span className="text-xs text-muted-foreground">
+                        Read-only · changes in{" "}
+                        <Link to={c.changeIn.to as "/"} className="text-primary hover:underline">
+                          {c.changeIn.label}
+                        </Link>
+                      </span>
+                    )
+                  }
+                >
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-muted-foreground">
+                      <tr>
+                        <th className="pb-2">Name</th>
+                        <th className="pb-2">Detail</th>
+                        <th className="pb-2">Scope</th>
+                        <th className="pb-2 text-right">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y">
+                      {t.rows.map((r) => (
+                        <tr key={r.name}>
+                          <td className="py-2.5 font-medium">{r.name}</td>
+                          <td className="text-muted-foreground">{r.detail}</td>
+                          <td>
+                            <Pill>{r.scope}</Pill>
+                          </td>
+                          <td className="text-right">
+                            <Pill tone={STATUS_TONE[r.status] ?? "muted"}>{r.status}</Pill>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Panel>
+              </TabsContent>
+            ))}
+            <TabsContent value="versions">
+              <Panel title="Version per Aria Core bundle">
+                <div className="grid gap-3 md:grid-cols-3">
+                  {BUNDLES.map((b) => (
+                    <div key={b.id} className="rounded-md border p-3">
+                      <div className="text-xs text-muted-foreground">{b.name}</div>
+                      <div className="font-mono text-lg">{b.pinned[e.name]}</div>
+                      <Pill
+                        tone={
+                          b.status === "Active"
+                            ? "teal"
+                            : b.status === "Preview"
+                              ? "violet"
+                              : "muted"
+                        }
+                      >
+                        {b.status}
+                      </Pill>
+                    </div>
+                  ))}
+                </div>
               </Panel>
             </TabsContent>
-          ))}
-          <TabsContent value="versions">
-            <Panel title="Version per Aria Core bundle">
-              <div className="grid gap-3 md:grid-cols-3">
-                {BUNDLES.map((b) => (
-                  <div key={b.id} className="rounded-md border p-3">
-                    <div className="text-xs text-muted-foreground">{b.name}</div>
-                    <div className="font-mono text-lg">{b.pinned[e.name]}</div>
-                    <Pill
-                      tone={
-                        b.status === "Active" ? "teal" : b.status === "Preview" ? "violet" : "muted"
-                      }
-                    >
-                      {b.status}
-                    </Pill>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          </TabsContent>
-        </Tabs>
-      </div>
+          </Tabs>
+        </div>
+      )}
     </div>
   );
 }
