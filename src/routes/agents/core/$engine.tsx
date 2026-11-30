@@ -431,13 +431,26 @@ function EnginePage() {
   const { slug } = Route.useLoaderData();
   const e = ENGINES.find((x) => x.slug === slug)!;
   const c = CONTENT[slug]!;
-  const num = EXPERIENCES.agents.groups
+  const item = EXPERIENCES.agents.groups
     .flatMap((g) => g.items)
-    .find((it) => it.to === `/agents/core/${slug}`)?.num;
+    .find((it) => it.to === `/agents/core/${slug}`);
+  const num = item?.num;
+  const Icon = item?.icon;
   return (
     <div key={slug}>
       <PageHeader
         eyebrow={`Agent Space · Aria Core ${num ?? ""}`}
+        accent={item?.color}
+        leading={
+          Icon && item?.color ? (
+            <span
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
+              style={{ background: `color-mix(in oklab, ${item.color} 16%, transparent)`, color: item.color }}
+            >
+              <Icon className="h-6 w-6" />
+            </span>
+          ) : undefined
+        }
         title={`${e.name} · ${e.short}`}
         desc={c.purpose}
         actions={

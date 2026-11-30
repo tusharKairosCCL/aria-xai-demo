@@ -36,6 +36,8 @@ export type NavItem = {
   planned?: string[];
   /** Aria Core subsystem number, shown beside the label. */
   num?: string;
+  /** Aria Core subsystem colour: menu icon, active marker and page header. */
+  color?: string;
   /** Reached from the icon rail, so left out of the section panel. */
   railOnly?: boolean;
 };
@@ -221,6 +223,7 @@ export const EXPERIENCES: Record<
             label: "Cognitive Core",
             icon: Brain,
             num: "01",
+            color: "#8b5cf6",
             purpose: "Neuro-Symbolic Engine",
           },
           {
@@ -228,6 +231,7 @@ export const EXPERIENCES: Record<
             label: "Motivation Engine",
             icon: Target,
             num: "02",
+            color: "#f59e0b",
             purpose: "Process Mining + IRL",
           },
           {
@@ -235,6 +239,7 @@ export const EXPERIENCES: Record<
             label: "Knowledge Fabric",
             icon: Library,
             num: "03",
+            color: "#0ea5e9",
             purpose: "Symbolic Memory",
           },
           {
@@ -242,6 +247,7 @@ export const EXPERIENCES: Record<
             label: "Swarm Orchestrator",
             icon: Network,
             num: "04",
+            color: "#10b981",
             purpose: "Execution & Collaboration",
           },
           {
@@ -249,6 +255,7 @@ export const EXPERIENCES: Record<
             label: "Anthropomorphic Interface",
             icon: Smile,
             num: "05",
+            color: "#ec4899",
             purpose: "Digital Human Avatars",
           },
           {
@@ -256,6 +263,7 @@ export const EXPERIENCES: Record<
             label: "Governance Sentinel",
             icon: ShieldCheck,
             num: "06",
+            color: "#ef4444",
             purpose: "Security & Auditability",
           },
         ],

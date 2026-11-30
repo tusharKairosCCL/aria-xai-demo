@@ -205,8 +205,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               : "text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground",
           )}
         >
-          {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
-          <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
+          {on && (
+            <span
+              className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary"
+              style={it.color ? { background: it.color } : undefined}
+            />
+          )}
+          {it.color ? (
+            <span
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-md"
+              style={{ background: `color-mix(in oklab, ${it.color} ${on ? 30 : 18}%, transparent)`, color: it.color }}
+            >
+              <it.icon className="h-[15px] w-[15px]" />
+            </span>
+          ) : (
+            <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
+          )}
           <span className="flex-1 truncate">{it.label}</span>
           {badge !== null && (
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
@@ -214,7 +228,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           )}
           {it.num && badge === null && (
-            <span className="font-mono text-xs text-shell-foreground/60">{it.num}</span>
+            <span
+              className="font-mono text-xs text-shell-foreground/60"
+              style={it.color && on ? { color: it.color } : undefined}
+            >
+              {it.num}
+            </span>
           )}
         </Link>
       </Tip>

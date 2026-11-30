@@ -9,6 +9,7 @@ export function PageHeader({
   desc,
   actions,
   leading,
+  accent,
 }: {
   eyebrow?: string;
   title: string;
@@ -16,6 +17,8 @@ export function PageHeader({
   actions?: ReactNode;
   /** Shown before the title block, e.g. an agent portrait. */
   leading?: ReactNode;
+  /** Colour for the eyebrow, e.g. an Aria Core subsystem colour. */
+  accent?: string | undefined;
 }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 px-8 pb-2 pt-7">
@@ -23,7 +26,10 @@ export function PageHeader({
         {leading}
         <div>
           {eyebrow && (
-            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+            <div
+              className="text-xs font-semibold uppercase tracking-[0.12em] text-primary"
+              style={accent ? { color: `color-mix(in oklab, ${accent} 78%, black)` } : undefined}
+            >
               {eyebrow}
             </div>
           )}
