@@ -131,9 +131,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = exp.groups.flatMap((g) => g.items).find((it) => active(it.to));
   const ws = SAMPLE_WORKSPACES.find((w) => w.id === workspace);
   const chromeField =
-    "h-9 border-shell-line bg-shell-active/60 text-shell-foreground hover:bg-shell-active [&_svg]:text-shell-muted";
+    "h-10 text-[15px] border-shell-line bg-shell-active/60 text-shell-foreground hover:bg-shell-active [&_svg]:text-shell-muted";
   const chromeBtn =
-    "grid h-9 w-9 place-items-center rounded-lg border border-shell-line text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground";
+    "grid h-10 w-10 place-items-center rounded-lg border border-shell-line text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground";
 
   const renderItem = (it: NavItem, closeMobile = false) => {
     const on = active(it.to);
@@ -145,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => closeMobile && setMobileNav(false)}
         aria-current={on ? "page" : undefined}
         className={cn(
-          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors",
+          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors",
           on
             ? "bg-shell-active font-medium text-shell-foreground"
             : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
@@ -177,9 +177,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Link
         to="/control-centre"
         aria-label="ARIA XAI home"
-        className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#f4f2ee] text-[#0b0b0b] shadow-lg shadow-black/30"
+        className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
       >
-        <AriaMark className="h-6 w-6" />
+        <AriaMark className="h-8 w-8" />
       </Link>
       {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
         const e = EXPERIENCES[id];
@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={on ? "page" : undefined}
             title={`${e.label} · ${e.blurb}`}
             className={cn(
-              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] font-medium leading-tight transition-colors",
+              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors",
               on
                 ? "bg-shell-active text-shell-foreground"
                 : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
@@ -206,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <button
         onClick={() => setSearchOpen(true)}
         title="Search (⌘K)"
-        className="flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] font-medium text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
+        className="flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
       >
         <Search className="h-5 w-5" />
         Search
@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const panel = (mobile = false) => (
     <aside
       className={cn(
-        "flex w-[248px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
+        "flex w-[264px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
         !mobile && "sticky top-0 hidden h-screen md:flex",
         !mobile && collapsed && "md:hidden",
         mobile && "h-full",
@@ -243,7 +243,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
             ARIA XAI
           </div>
-          <div className="truncate text-[17px] font-semibold">{exp.label}</div>
+          <div className="truncate text-[19px] font-semibold">{exp.label}</div>
         </div>
         {mobile && (
           <button
@@ -312,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <PanelLeftClose className="h-4 w-4" />
             )}
           </button>
-          <div className="hidden items-center gap-1.5 text-sm lg:flex">
+          <div className="hidden items-center gap-1.5 text-[15px] lg:flex">
             <span className="text-shell-muted">{exp.label}</span>
             {current && current.to !== exp.home && (
               <>
@@ -356,7 +356,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden h-9 w-[240px] items-center gap-2 rounded-lg border border-shell-line bg-shell-active/60 px-3 text-left text-sm text-shell-muted hover:text-shell-foreground xl:flex"
+              className="hidden h-10 w-[240px] items-center gap-2 rounded-lg border border-shell-line bg-shell-active/60 px-3 text-left text-[15px] text-shell-muted hover:text-shell-foreground xl:flex"
               aria-label="Search"
             >
               <Search className="h-4 w-4" />
@@ -419,8 +419,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {r.initials}
                 </div>
                 <div className="hidden text-left leading-tight md:block">
-                  <div className="text-xs font-medium">{r.person}</div>
-                  <div className="text-[11px] text-shell-muted">{r.label}</div>
+                  <div className="text-sm font-medium">{r.person}</div>
+                  <div className="text-xs text-shell-muted">{r.label}</div>
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
               </DropdownMenuTrigger>
