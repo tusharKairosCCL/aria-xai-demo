@@ -128,6 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [workspace],
   );
   const r = ROLES[role];
+  const settingsOn = path.startsWith("/control-centre/settings");
   const current = exp.groups.flatMap((g) => g.items).find((it) => active(it.to));
   const ws = SAMPLE_WORKSPACES.find((w) => w.id === workspace);
   const chromeField =
@@ -145,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => closeMobile && setMobileNav(false)}
         aria-current={on ? "page" : undefined}
         className={cn(
-          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors",
+          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
           on
             ? "bg-shell-active font-medium text-shell-foreground"
             : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
@@ -160,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         )}
         {it.num && badge === null && (
-          <span className="font-mono text-[11px] text-shell-muted">{it.num}</span>
+          <span className="font-mono text-xs text-shell-foreground/60">{it.num}</span>
         )}
       </Link>
     );
@@ -183,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Link>
       {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
         const e = EXPERIENCES[id];
-        const on = experience === id;
+        const on = experience === id && !settingsOn;
         return (
           <Link
             key={id}
@@ -192,7 +193,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={on ? "page" : undefined}
             title={`${e.label} · ${e.blurb}`}
             className={cn(
-              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors",
+              "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
               on
                 ? "bg-shell-active text-shell-foreground"
                 : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
@@ -203,22 +204,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         );
       })}
+      <Link
+        to={"/control-centre/settings" as "/"}
+        onClick={() => mobile && setMobileNav(false)}
+        aria-current={settingsOn ? "page" : undefined}
+        title="Settings"
+        className={cn(
+          "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+          settingsOn
+            ? "bg-shell-active text-shell-foreground"
+            : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+        )}
+      >
+        <Settings className={cn("h-5 w-5", settingsOn && "text-primary")} />
+        Settings
+      </Link>
       <button
         onClick={() => setSearchOpen(true)}
         title="Search (⌘K)"
-        className="flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
+        className={cn(
+          "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+          "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+        )}
       >
         <Search className="h-5 w-5" />
         Search
       </button>
       <div className="mt-auto flex flex-col items-center gap-2">
-        <Link
-          to={"/control-centre/settings" as "/"}
-          title="Settings"
-          className="grid h-10 w-10 place-items-center rounded-xl text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground"
-        >
-          <Settings className="h-5 w-5" />
-        </Link>
         <div
           title={`${r.person} · ${r.label}`}
           className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line"
@@ -232,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const panel = (mobile = false) => (
     <aside
       className={cn(
-        "flex w-[264px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
+        "flex w-[280px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
         !mobile && "sticky top-0 hidden h-screen md:flex",
         !mobile && collapsed && "md:hidden",
         mobile && "h-full",
@@ -259,11 +271,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         {exp.groups.map((g, gi) => (
           <div key={g.label ?? gi}>
             {g.label && (
-              <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-shell-muted/80">
+              <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-shell-muted">
                 {g.label}
               </div>
             )}
-            <div className="space-y-0.5">{g.items.map((i) => renderItem(i, mobile))}</div>
+            <div className="space-y-0.5">
+              {g.items.filter((i) => !i.railOnly).map((i) => renderItem(i, mobile))}
+            </div>
           </div>
         ))}
       </nav>

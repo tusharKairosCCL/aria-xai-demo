@@ -36,6 +36,8 @@ export type NavItem = {
   planned?: string[];
   /** Aria Core subsystem number, shown beside the label. */
   num?: string;
+  /** Reached from the icon rail, so left out of the section panel. */
+  railOnly?: boolean;
 };
 
 export type NavGroup = { label?: string; items: NavItem[] };
@@ -171,7 +173,7 @@ export const EXPERIENCES: Record<
           },
           {
             to: "/control-centre/deployment",
-            label: "Deployment & Infrastructure",
+            label: "Infrastructure",
             icon: Server,
             purpose: "Environments, versions and platform health.",
             planned: [
@@ -190,6 +192,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/settings",
             label: "Settings",
             icon: Settings,
+            railOnly: true,
             purpose: "Platform preferences.",
             planned: ["Notifications, time zone and display preferences"],
           },
