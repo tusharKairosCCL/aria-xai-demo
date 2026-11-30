@@ -74,6 +74,7 @@ const REVISED = [
   "/agents/core/motivation-engine",
   "/agents/core/knowledge-fabric",
   "/agents/core/swarm-orchestrator",
+  "/agents/core/governance-sentinel",
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

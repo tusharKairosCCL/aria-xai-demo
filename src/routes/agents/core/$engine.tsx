@@ -8,6 +8,7 @@ import { CognitiveCoreView } from "@/components/aria/cognitive-core";
 import { MotivationEngineView } from "@/components/aria/motivation-engine";
 import { KnowledgeFabricView } from "@/components/aria/knowledge-fabric";
 import { SwarmOrchestratorView } from "@/components/aria/swarm-orchestrator";
+import { GovernanceSentinelView } from "@/components/aria/governance-sentinel";
 
 // Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
 // Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
@@ -469,6 +470,8 @@ function EnginePage() {
         <KnowledgeFabricView />
       ) : slug === "swarm-orchestrator" ? (
         <SwarmOrchestratorView />
+      ) : slug === "governance-sentinel" ? (
+        <GovernanceSentinelView />
       ) : (
         <div className="space-y-6 p-8">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
