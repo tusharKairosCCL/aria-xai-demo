@@ -239,7 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AriaMark className="h-8 w-8" />
         </Link>
       </Tip>
-      {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
+      {(["agents", "control"] as ExperienceId[]).map((id) => {
         const e = EXPERIENCES[id];
         const on = experience === id && !settingsOn;
         return (
