@@ -2,7 +2,7 @@
 
 ARIA XAI platform UI: a clickable demo for sales and investors, wired to a real backend later. React + TanStack Start + Vite + Tailwind/shadcn, seeded sample data in `src/lib/aria-data.ts`.
 
-- Repository: `AalapHarathi/aria-build-studio` (branch `main`). Owned by Aalap and connected to Lovable: never force-push, rebase, amend or squash pushed commits; keep `main` working. Read `AGENTS.md` (Lovable rules) and `ARIA_XAI_CODEX_HANDOFF.md` (status as of 27 Nov 2026).
+- Repository: Tushar's own repo under `tusharKairosCCL` (remote `origin`, to be created). Started from `AalapHarathi/aria-build-studio` (remote `upstream`, Lovable-connected): never push to `upstream`. `AGENTS.md` (Lovable rules) and `ARIA_XAI_CODEX_HANDOFF.md` describe the original Build Studio version.
 - Design decisions: Kairos project doc `claude/aria-ui-decisions.md` and `docs/aria/` in Kairos Worx.
 
 ## Run, test, build
@@ -18,10 +18,13 @@ bun run build
 
 ## Key files
 
-- `src/routes/` — one file per screen (`index.tsx` = Studio Overview, `control-centre.tsx`, `core.$engine.tsx`, `releases.tsx`, `reviews.tsx`, `testing.tsx`, …)
-- `src/components/aria/app-shell.tsx` — top bar, sidebar, workspace/environment/role/theme controls
-- `src/components/aria/ui.tsx` — shared panels
-- `src/lib/aria-data.ts`, `src/lib/app-state.tsx` — seeded data and persisted UI state
+- `src/lib/nav.ts` — the two experiences (Control Centre, Agent Space), their sidebar sections and what each placeholder section is planned to hold
+- `src/components/aria/app-shell.tsx` — top bar (experience switch, environment, workspace, search, notifications, persona), sidebar
+- `src/routes/control-centre/` — `index.tsx` Overview, `approvals.tsx`, `releases.tsx`, `$section.tsx` for sections not designed yet
+- `src/routes/agents/` — `index.tsx` Active agents, `$agentId.tsx` agent detail, `core/$engine.tsx` the six subsystems (read-only)
+- `src/components/aria/ui.tsx` — shared page header, panels, pills, `PlannedSection`
+- `src/lib/aria-data.ts`, `src/lib/app-state.tsx` — seeded data, personas and persisted UI state
+- `parked/` — Build Studio screens from the first version; not routed or built
 
 ## Direction (30 Nov 2026)
 
