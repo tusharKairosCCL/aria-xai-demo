@@ -89,8 +89,6 @@ export type Teammate = {
   name: string;
   /** What the agent does, shown under its name. */
   role?: string;
-  /** Portrait for named agents, served from /public. */
-  avatar?: string;
   outcome: string;
   stage: Stage;
   autonomy: Autonomy;
@@ -107,7 +105,6 @@ export const TEAMMATES: Teammate[] = [
     id: "eva",
     name: "Eva",
     role: "Eligibility and verification",
-    avatar: "/agents/eva.webp",
     outcome: "Verify coverage and benefits before the visit",
     stage: "Production",
     autonomy: "Copilot",
@@ -122,7 +119,6 @@ export const TEAMMATES: Teammate[] = [
     id: "ari",
     name: "Ari",
     role: "Prior authorization",
-    avatar: "/agents/ari.webp",
     outcome: "Secure prior auth before the service is delivered",
     stage: "Canary",
     autonomy: "Copilot",
@@ -137,7 +133,6 @@ export const TEAMMATES: Teammate[] = [
     id: "cody",
     name: "Cody",
     role: "Clinical coding",
-    avatar: "/agents/cody.webp",
     outcome: "Accurate CPT and ICD-10 codes from the clinical record",
     stage: "Production",
     autonomy: "Copilot",
@@ -152,7 +147,6 @@ export const TEAMMATES: Teammate[] = [
     id: "clara",
     name: "Clara",
     role: "Claims management",
-    avatar: "/agents/clara.webp",
     outcome: "Clean claims, submitted first time",
     stage: "Production",
     autonomy: "Copilot",
@@ -167,7 +161,6 @@ export const TEAMMATES: Teammate[] = [
     id: "remy",
     name: "Remy",
     role: "Payment reconciliation",
-    avatar: "/agents/remy.webp",
     outcome: "Match remittances to claims and flag underpayments",
     stage: "Staged",
     autonomy: "Shadow",
@@ -182,7 +175,6 @@ export const TEAMMATES: Teammate[] = [
     id: "victor",
     name: "Victor",
     role: "Denials and appeals",
-    avatar: "/agents/victor.webp",
     outcome: "Work denials and draft appeals with the right evidence",
     stage: "Canary",
     autonomy: "Copilot",
