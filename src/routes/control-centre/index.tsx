@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Panel, SampleTag } from "@/components/aria/ui";
 import { LivePulse } from "@/components/aria/live-pulse";
 import { KpiTiles } from "@/components/aria/overview-metrics";
+import { OutcomeChart } from "@/components/aria/outcome-chart";
 import { useApp } from "@/lib/app-state";
 import {
   APPROVALS,
@@ -55,8 +56,6 @@ const CHANGES = [
   },
 ] as const;
 
-const CLEAN_CLAIMS = [88.1, 88.6, 89.4, 89.0, 90.2, 91.1, 90.7, 91.8, 92.4, 92.1, 93.0, 93.4];
-const FIRST_CONTACT = [71.2, 72.0, 71.6, 73.1, 74.0, 73.8, 75.2, 75.9, 76.4, 77.1, 76.8, 78.0];
 const WS_SPARK: Record<string, number[]> = {
   rcm: [12, 14, 13, 16, 15, 18, 19],
   telecom: [8, 9, 11, 10, 9, 8, 10],
@@ -219,15 +218,8 @@ function ControlOverview() {
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <Panel
-          title={workspace === "telecom" ? "First-contact resolution" : "Clean claims rate"}
-          action={<SampleTag />}
-        >
-          <LineChart
-            data={workspace === "telecom" ? FIRST_CONTACT : CLEAN_CLAIMS}
-            target={workspace === "telecom" ? 77 : 92}
-            releases={[3, 8]}
-          />
+        <Panel title="Outcomes by week" action={<SampleTag />}>
+          <OutcomeChart key={workspace} workspace={workspace} />
         </Panel>
         <Panel title="What changed today" contentClassName="p-2">
           <ul>
@@ -334,82 +326,6 @@ function Avatar({ name }: { name: string }) {
     >
       {initials(name)}
     </span>
-  );
-}
-
-function LineChart({
-  data,
-  target,
-  releases,
-}: {
-  data: number[];
-  target: number;
-  releases: number[];
-}) {
-  const W = 600;
-  const H = 200;
-  const pad = 28;
-  const min = Math.floor(Math.min(...data, target) - 1);
-  const max = Math.ceil(Math.max(...data, target) + 1);
-  const x = (i: number) => pad + (i * (W - pad * 2)) / (data.length - 1);
-  const y = (v: number) => H - pad - ((v - min) * (H - pad * 2)) / (max - min);
-  const d = data.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
-  const area = `${d} L${x(data.length - 1)},${H - pad} L${x(0)},${H - pad} Z`;
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-52 w-full"
-      role="img"
-      aria-label="Sample weekly trend"
-    >
-      <defs>
-        <linearGradient id="cc-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[min, (min + max) / 2, max].map((v) => (
-        <g key={v}>
-          <line x1={pad} x2={W - pad} y1={y(v)} y2={y(v)} stroke="var(--border)" />
-          <text x={4} y={y(v) + 4} fontSize="10" fill="var(--muted-foreground)">
-            {v.toFixed(0)}
-          </text>
-        </g>
-      ))}
-      <line
-        x1={pad}
-        x2={W - pad}
-        y1={y(target)}
-        y2={y(target)}
-        stroke="var(--warning)"
-        strokeDasharray="5 4"
-      />
-      <text x={W - pad} y={y(target) - 6} fontSize="10" textAnchor="end" fill="var(--warning)">
-        Target {target}%
-      </text>
-      {releases.map((r) => (
-        <g key={r}>
-          <line
-            x1={x(r)}
-            x2={x(r)}
-            y1={pad}
-            y2={H - pad}
-            stroke="var(--violet)"
-            strokeOpacity="0.4"
-          />
-          <circle cx={x(r)} cy={pad} r="3.5" fill="var(--violet)" />
-        </g>
-      ))}
-      <path d={area} fill="url(#cc-fill)" />
-      <path d={d} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round" />
-      <circle cx={x(data.length - 1)} cy={y(data[data.length - 1]!)} r="4" fill="var(--primary)" />
-      <text x={pad} y={H - 8} fontSize="10" fill="var(--muted-foreground)">
-        12 weeks ago
-      </text>
-      <text x={W - pad} y={H - 8} fontSize="10" textAnchor="end" fill="var(--muted-foreground)">
-        This week · ● release
-      </text>
-    </svg>
   );
 }
 
