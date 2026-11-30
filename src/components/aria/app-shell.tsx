@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/app-state";
+import { AriaMark } from "@/components/aria/logo";
 import {
   APPROVALS,
   ENGINES,
@@ -176,9 +177,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Link
         to="/control-centre"
         aria-label="ARIA XAI home"
-        className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30"
+        className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#f4f2ee] text-[#0b0b0b] shadow-lg shadow-black/30"
       >
-        A
+        <AriaMark className="h-6 w-6" />
       </Link>
       {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => {
         const e = EXPERIENCES[id];
