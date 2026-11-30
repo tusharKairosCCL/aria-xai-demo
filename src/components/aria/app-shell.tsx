@@ -354,15 +354,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Select>
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="hidden h-10 w-[240px] items-center gap-2 rounded-lg border border-shell-line bg-shell-active/60 px-3 text-left text-[15px] text-shell-muted hover:text-shell-foreground xl:flex"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-              <span className="flex-1 truncate">Search…</span>
-              <kbd className="rounded border border-shell-line px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
-            </button>
             <button aria-label="Toggle theme" onClick={toggleTheme} className={chromeBtn}>
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
