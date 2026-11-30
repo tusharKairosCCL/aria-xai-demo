@@ -263,9 +263,10 @@ function ControlOverview() {
           tone="attention"
           title="Needs your attention"
           action={<span className="text-xs text-muted-foreground">{queue.length} items</span>}
-          contentClassName="p-2"
+          className="flex flex-col"
+          contentClassName="relative min-h-[240px] flex-1 p-0"
         >
-          <ul className="divide-y">
+          <ul className="absolute inset-0 divide-y overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]">
             {queue.map((q, i) => (
               <li key={q.title}>
                 <Link
