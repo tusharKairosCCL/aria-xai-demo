@@ -28,7 +28,7 @@ bun run build
 
 ## Direction (30 Nov 2026)
 
-No agent building in this UI. Two experiences: **Control Centre** (default home: Overview, Approvals, Rules, Policies, Releases, Governance Sentinel, Audit Ledger, Integrations & MCP, Organisation & Workspaces, Users & Access, Deployment, Analytics, Settings) and **Agent Space** (active agents, agent detail, basic controls, read-only views of the six subsystems 01–06). Operate is a separate app. The current Build Studio screens are to be reworked to this.
+No agent building in this UI. Two experiences: **Control Centre** (default home: Overview, Approvals, Rules, Policies, Releases, Governance Sentinel, Audit Ledger, Integrations & MCP, Organisation & Workspaces, Users & Access, Deployment, Analytics, Settings) and **Agent Space** (active agents, agent detail, basic controls, read-only views of the six subsystems 01–06). Operate is a separate app. Personas: Super Admin (Kairos platform owner, default for the demo; may override separation of duties, always logged), Agent Supervisor, Platform Operator, Domain Expert / Reviewer, Compliance Officer, Solution Engineer. The current Build Studio screens are to be reworked to this.
 
 ## Rules
 
