@@ -59,7 +59,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests } = useApp();
+  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions } =
+    useApp();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const experience: ExperienceId = experienceForPath(path);
@@ -83,8 +84,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   const pendingReviews = [...requests, ...APPROVALS].filter(
     (review) =>
-      review.status === "Awaiting review" &&
-      (review.assignee === ROLES[role].person || review.author === ROLES[role].person) &&
+      (decisions[review.id] ?? review.status) === "Awaiting review" &&
+      (role === "superadmin" ||
+        review.assignee === ROLES[role].person ||
+        review.author === ROLES[role].person) &&
       (workspace === "all" || review.workspace === workspace),
   );
   const pendingCount = pendingReviews.length;

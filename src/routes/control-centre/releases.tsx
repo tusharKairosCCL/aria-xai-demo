@@ -24,7 +24,7 @@ function Releases() {
   const sel = rels.find((r) => r.id === selId)!;
   const idx = LIFECYCLE.indexOf(sel.stage);
   const next = LIFECYCLE[idx + 1] as Stage | undefined;
-  const isOp = role === "operator";
+  const isOp = role === "operator" || role === "superadmin";
   const allLive = tools.every((t) => t.live);
   const blockers = [
     !isOp && "Only Platform Operators can promote releases",

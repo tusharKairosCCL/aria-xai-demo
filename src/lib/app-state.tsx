@@ -5,6 +5,7 @@ import {
   TEAMMATES,
   workspaceOf,
   type Approval,
+  type ApprovalStatus,
   type Autonomy,
   type Role,
   type WorkspaceId,
@@ -31,6 +32,9 @@ type Ctx = {
   requestRaise: (agentId: string) => string | undefined;
   /** Approval requests filed in this session, shown alongside the sample approvals. */
   requests: Approval[];
+  /** Decisions made in Approvals this session, by approval ID. */
+  decisions: Record<string, ApprovalStatus>;
+  recordDecision: (approvalId: string, status: ApprovalStatus) => void;
 };
 const AppCtx = createContext<Ctx | null>(null);
 
@@ -41,11 +45,12 @@ const initialAgents = () =>
   );
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>("operator");
+  const [role, setRole] = useState<Role>("superadmin");
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [workspace, setWorkspace] = useState<WorkspaceId>("all");
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
   const [requests, setRequests] = useState<Approval[]>([]);
+  const [decisions, setDecisions] = useState<Record<string, ApprovalStatus>>({});
   useEffect(() => {
     const t = localStorage.getItem("aria-theme");
     if (t === "dark" || t === "light") setTheme(t);
@@ -118,6 +123,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setAutonomy: (id, autonomy) => update(id, { autonomy }),
         requestRaise,
         requests,
+        decisions,
+        recordDecision: (approvalId, status) =>
+          setDecisions((d) => ({ ...d, [approvalId]: status })),
       }}
     >
       {children}

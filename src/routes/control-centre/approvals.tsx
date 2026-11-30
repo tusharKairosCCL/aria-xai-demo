@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Lock, MessageSquare } from "lucide-react";
+import { Lock, MessageSquare, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,9 +46,10 @@ const STATUS_TONE: Record<ApprovalStatus, "blue" | "warn" | "teal"> = {
 
 function Approvals() {
   const { reviewId } = Route.useSearch();
-  const { role, workspace, requests, setAutonomy } = useApp();
+  const { role, workspace, requests, setAutonomy, decisions: decided, recordDecision } = useApp();
   const me = ROLES[role].person;
-  const [decided, setDecided] = useState<Record<string, ApprovalStatus>>({});
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const isSuper = role === "superadmin";
   const items = useMemo(
     () =>
       [...requests, ...APPROVALS]
@@ -77,15 +78,20 @@ function Approvals() {
   const shown = items.filter((i) => kind === "all" || i.kind === kind);
   const sel = items.find((i) => i.id === selId) ?? shown[0];
 
-  const decide = (a: Approval, status: ApprovalStatus) => {
-    setDecided((d) => ({ ...d, [a.id]: status }));
+  const decide = (a: Approval, status: ApprovalStatus, override = false) => {
+    recordDecision(a.id, status);
+    if (override) setOverrides((o) => ({ ...o, [a.id]: note.trim() }));
     setNote("");
     if (status === "Approved" && a.kind === "Autonomy change") {
       const agent = TEAMMATES.find((t) => t.name === a.subject);
       const target = a.diff.find((d) => d.t === "+")?.s.replace("autonomy: ", "") as Autonomy;
       if (agent && AUTONOMY.includes(target)) setAutonomy(agent.id, target);
     }
-    toast.success(`${a.id}: ${status} (simulated)`);
+    toast.success(
+      override
+        ? `${a.id}: ${status} by Super Admin override, logged in the Audit Ledger (simulated)`
+        : `${a.id}: ${status} (simulated)`,
+    );
   };
 
   return (
@@ -93,7 +99,7 @@ function Approvals() {
       <PageHeader
         eyebrow="Control Centre"
         title="Approvals"
-        desc="Rule, learned-procedure, policy and autonomy changes wait here for a domain expert. Nobody approves their own change."
+        desc="Rule, learned-procedure, policy and autonomy changes wait here for a domain expert. Nobody approves their own change, except a Super Admin override, which is logged."
         actions={<SampleTag />}
       />
       <div className="grid gap-6 p-8 xl:grid-cols-[360px_1fr]">
@@ -237,18 +243,13 @@ function Approvals() {
             </Panel>
             <Panel title="Decision">
               {sel.status !== "Awaiting review" ? (
-                <p className="text-sm text-muted-foreground">Decision recorded: {sel.status}.</p>
-              ) : sel.author === me ? (
-                <p className="flex items-center gap-2 text-sm text-destructive">
-                  <Lock className="h-4 w-4" />
-                  You proposed this change, so you can't approve it. {sel.assignee} decides.
+                <p className="text-sm text-muted-foreground">
+                  Decision recorded: {sel.status}
+                  {overrides[sel.id] !== undefined &&
+                    ` · Super Admin override by ${me}: “${overrides[sel.id]}”`}
+                  .
                 </p>
-              ) : sel.assignee !== me ? (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Lock className="h-4 w-4" />
-                  Assigned to {sel.assignee}. Switch persona to Domain Expert / Reviewer to decide.
-                </p>
-              ) : (
+              ) : sel.assignee === me && sel.author !== me ? (
                 <div className="space-y-3">
                   <Textarea
                     value={note}
@@ -266,6 +267,42 @@ function Approvals() {
                     </Button>
                   </div>
                 </div>
+              ) : isSuper ? (
+                <div className="space-y-3">
+                  <p className="flex items-center gap-2 text-sm text-warning">
+                    <ShieldAlert className="h-4 w-4" />
+                    {sel.author === me
+                      ? "You proposed this change. As Super Admin you can still decide it, as a logged override."
+                      : `Assigned to ${sel.assignee}. As Super Admin you can decide it, as a logged override.`}
+                  </p>
+                  <Textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Reason for the override (required, recorded in the Audit Ledger)"
+                  />
+                  <div className="flex gap-2">
+                    <Button disabled={!note.trim()} onClick={() => decide(sel, "Approved", true)}>
+                      Approve (override)
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={!note.trim()}
+                      onClick={() => decide(sel, "Changes requested", true)}
+                    >
+                      Request changes (override)
+                    </Button>
+                  </div>
+                </div>
+              ) : sel.author === me ? (
+                <p className="flex items-center gap-2 text-sm text-destructive">
+                  <Lock className="h-4 w-4" />
+                  You proposed this change, so you can't approve it. {sel.assignee} decides.
+                </p>
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Lock className="h-4 w-4" />
+                  Assigned to {sel.assignee}. Switch persona to Domain Expert / Reviewer to decide.
+                </p>
               )}
             </Panel>
           </div>

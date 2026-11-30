@@ -41,22 +41,25 @@ export const Route = createFileRoute("/agents/$agentId")({
 });
 
 /** Personas allowed to use the agent controls. */
-const CAN_CONTROL: Role[] = ["supervisor", "operator", "compliance"];
+const CAN_CONTROL: Role[] = ["superadmin", "supervisor", "operator", "compliance"];
 
 function AgentDetail() {
   const { id } = Route.useLoaderData();
   const agent = TEAMMATES.find((t) => t.id === id)!;
-  const { role, agents, setRun, lowerAutonomy, requestRaise, requests } = useApp();
+  const { role, agents, setRun, lowerAutonomy, requestRaise, requests, decisions } = useApp();
   const state = agents[id]!;
   const level = AUTONOMY.indexOf(state.autonomy);
   const lower = AUTONOMY[level - 1];
   const higher = AUTONOMY[level + 1];
   const pending = requests.find(
     (r) =>
-      r.subject === agent.name && r.kind === "Autonomy change" && r.status === "Awaiting review",
+      r.subject === agent.name &&
+      r.kind === "Autonomy change" &&
+      (decisions[r.id] ?? r.status) === "Awaiting review",
   );
   const canControl = CAN_CONTROL.includes(role);
   const stopped = state.run === "Stopped";
+  const isSuper = role === "superadmin";
   const ws = workspaceOf(id);
   const live = agent.stage === "Canary" || agent.stage === "Production";
 
@@ -111,7 +114,7 @@ function AgentDetail() {
           action={
             !canControl && (
               <span className="text-xs text-muted-foreground">
-                Agent Supervisor, Platform Operator or Compliance Officer only
+                Super Admin, Agent Supervisor, Platform Operator or Compliance Officer only
               </span>
             )
           }
@@ -133,18 +136,24 @@ function AgentDetail() {
               ) : (
                 <Button
                   variant="outline"
-                  disabled={!canControl || stopped}
+                  disabled={!canControl || (stopped && !isSuper)}
                   onClick={() => {
                     setRun(id, "Running");
-                    toast.success(`${agent.name} resumed (simulated)`);
+                    toast.success(
+                      stopped
+                        ? `${agent.name} restarted by Super Admin override, logged (simulated)`
+                        : `${agent.name} resumed (simulated)`,
+                    );
                   }}
                 >
-                  <Play className="h-4 w-4" /> Resume
+                  <Play className="h-4 w-4" /> {stopped ? "Restart (override)" : "Resume"}
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">
                 {stopped
-                  ? "Stopped by the kill switch. Restarting is done from Control Centre › Governance Sentinel."
+                  ? isSuper
+                    ? "Stopped by the kill switch. As Super Admin you can restart it; the override is logged in the Audit Ledger."
+                    : "Stopped by the kill switch. Restarting is done from Control Centre › Governance Sentinel."
                   : "Takes effect straight away. Work in progress waits until you resume."}
               </p>
             </div>

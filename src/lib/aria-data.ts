@@ -1,7 +1,9 @@
 // SAMPLE DATA — illustrative only. No real integrations, deployments, organisations or people.
 // Sample story: Halden Health System (Healthcare RCM) and Velora Mobile (Telecom), both fictional.
 // "builder" is the Kairos solution engineer: builds agents outside this UI, proposes rule changes.
-export type Role = "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
+// "superadmin" is the Kairos platform owner: full access across all organisations, and may
+// override separation of duties (every override is logged in the Audit Ledger).
+export type Role = "superadmin" | "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
 export type WorkspaceId = "all" | "rcm" | "telecom";
 export const SAMPLE_WORKSPACES: {
   id: WorkspaceId;
@@ -30,6 +32,12 @@ export const ROLES: Record<
   Role,
   { label: string; person: string; initials: string; blurb: string }
 > = {
+  superadmin: {
+    label: "Super Admin",
+    person: "Nadia Shah",
+    initials: "NS",
+    blurb: "Kairos platform owner: full access across all organisations; overrides are logged",
+  },
   supervisor: {
     label: "Agent Supervisor",
     person: "Carlos Reyes",
