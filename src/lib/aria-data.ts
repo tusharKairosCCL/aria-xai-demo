@@ -1,5 +1,6 @@
 // SAMPLE DATA — illustrative only. No real integrations, deployments or users.
-export type Role = "builder" | "reviewer" | "operator";
+// "builder" is the Kairos solution engineer: builds agents outside this UI, proposes rule changes.
+export type Role = "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
 export type WorkspaceId = "all" | "claims" | "risk" | "finance";
 // Illustrative workspace scopes for the seeded prototype records.
 export const SAMPLE_WORKSPACES: { id: WorkspaceId; name: string; teammateIds?: string[] }[] = [
@@ -12,23 +13,35 @@ export const ROLES: Record<
   Role,
   { label: string; person: string; initials: string; blurb: string }
 > = {
-  builder: {
-    label: "Builder",
-    person: "Maya Chen",
-    initials: "MC",
-    blurb: "Designs Teammates and Taskmates, submits for review",
-  },
-  reviewer: {
-    label: "Domain Expert / Reviewer",
-    person: "Dr. Omar Haddad",
-    initials: "OH",
-    blurb: "Reviews diffs, approves or requests changes",
+  supervisor: {
+    label: "Agent Supervisor",
+    person: "Sam Okafor",
+    initials: "SO",
+    blurb: "Watches live agents; pauses them or lowers their autonomy",
   },
   operator: {
     label: "Platform Operator",
     person: "Priya Raman",
     initials: "PR",
     blurb: "Promotes releases, runs health checks, rolls back",
+  },
+  reviewer: {
+    label: "Domain Expert / Reviewer",
+    person: "Dr. Omar Haddad",
+    initials: "OH",
+    blurb: "Reviews changes, approves or requests changes",
+  },
+  compliance: {
+    label: "Compliance Officer",
+    person: "Lena Fischer",
+    initials: "LF",
+    blurb: "Owns policies, incidents and audit",
+  },
+  builder: {
+    label: "Solution Engineer",
+    person: "Maya Chen",
+    initials: "MC",
+    blurb: "Builds agents outside this UI; proposes rule changes",
   },
 };
 

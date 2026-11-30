@@ -9,7 +9,7 @@ import { useApp } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
-export const Route = createFileRoute("/releases")({ head: () => seo("Bundles & Releases", "Version-pinned bundles, staged rollout, canary, health checks and rollback."), component: Releases });
+export const Route = createFileRoute("/control-centre/releases")({ head: () => seo("Releases", "Version-pinned bundles, staged rollout, canary, health checks and rollback."), component: Releases });
 
 const TOOLS = [
   { name: "Policy API (sample)", live: true }, { name: "Payments API (sample)", live: true }, { name: "Email MCP (sample)", live: false }, { name: "Risk MCP (sample)", live: true },
@@ -36,7 +36,7 @@ function Releases() {
 
   return (
     <div>
-      <PageHeader eyebrow="Ship" title="Bundles & Releases" desc="Promote approved Teammates through Staged → Canary → Production. All deployments shown are simulated." actions={<SampleTag>Simulated deployments</SampleTag>} />
+      <PageHeader eyebrow="Control Centre" title="Releases" desc="Promote approved agents through Staged → Canary → Production. All deployments shown are simulated." actions={<SampleTag>Simulated deployments</SampleTag>} />
       <div className="space-y-6 p-8">
         <Panel title="Aria Core bundles (version-pinned)">
           <div className="grid gap-3 md:grid-cols-3">{BUNDLES.map((b) => <div key={b.id} className="rounded-md border p-3"><div className="flex justify-between"><span className="text-sm font-semibold">{b.name}</span><Pill tone={b.status === "Active" ? "teal" : b.status === "Preview" ? "violet" : "muted"}>{b.status}</Pill></div><div className="mt-2 grid grid-cols-2 gap-x-2 text-xs">{Object.entries(b.pinned).map(([k, v]) => <div key={k} className="contents"><span className="truncate text-muted-foreground">{k}</span><span className="font-mono">{v}</span></div>)}</div></div>)}</div>

@@ -1,32 +1,14 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Activity,
   Bell,
-  Boxes,
-  Brain,
   ChevronDown,
-  ClipboardCheck,
-  FlaskConical,
-  LayoutDashboard,
-  Library,
   Menu,
   Moon,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
-  Rocket,
   Search,
-  Settings2,
-  ShieldCheck,
-  Smile,
   Sun,
-  Target,
-  Users,
-  Workflow,
-  BookOpen,
-  Plug,
-  ScrollText,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/app-state";
@@ -35,12 +17,11 @@ import {
   REVIEWS,
   ROLES,
   SAMPLE_WORKSPACES,
-  TASKMATES,
   TEAMMATES,
   type Role,
   type WorkspaceId,
 } from "@/lib/aria-data";
-import { readStoredTestResults, readStoredWorkflow, type TestResult } from "@/lib/aria-validation";
+import { EXPERIENCES, experienceForPath, type ExperienceId, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -68,66 +49,28 @@ import {
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 
-type Item = { to: string; label: string; icon: typeof Users };
 function isInWorkspace(workspace: WorkspaceId, teammateId: string) {
   if (workspace === "all") return true;
   return !!SAMPLE_WORKSPACES.find((item) => item.id === workspace)?.teammateIds?.includes(
     teammateId,
   );
 }
-const groups: { label: string; items: Item[] }[] = [
-  {
-    label: "Build",
-    items: [
-      { to: "/", label: "Studio Overview", icon: LayoutDashboard },
-      { to: "/teammate-studio", label: "Teammate Studio", icon: Users },
-      { to: "/taskmate-studio", label: "Taskmate Studio", icon: Boxes },
-      { to: "/teammate-studio", label: "Workflow Builder", icon: Workflow },
-    ],
-  },
-  {
-    label: "Aria Core",
-    items: [
-      { to: "/core/cognitive-core", label: "Cognitive Core", icon: Brain },
-      { to: "/core/motivation-engine", label: "Motivation Engine", icon: Target },
-      { to: "/core/knowledge-fabric", label: "Knowledge Fabric", icon: Library },
-      { to: "/core/swarm-orchestrator", label: "Swarm Orchestrator", icon: Network },
-      { to: "/core/anthropomorphic-interface", label: "Anthropomorphic Interface", icon: Smile },
-      { to: "/core/governance-sentinel", label: "Governance Sentinel", icon: ShieldCheck },
-    ],
-  },
-  {
-    label: "Ship",
-    items: [
-      { to: "/testing", label: "Testing & Evaluation", icon: FlaskConical },
-      { to: "/reviews", label: "Reviews", icon: ClipboardCheck },
-      { to: "/releases", label: "Releases", icon: Rocket },
-    ],
-  },
-  {
-    label: "Platform",
-    items: [
-      { to: "/releases", label: "Domain Bundles", icon: BookOpen },
-      { to: "/control-centre", label: "Integrations", icon: Plug },
-      { to: "/control-centre", label: "Audit Ledger", icon: ScrollText },
-    ],
-  },
-];
-const external: Item[] = [
-  { to: "/operate", label: "Operate", icon: Activity },
-  { to: "/control-centre", label: "Control Centre", icon: Settings2 },
-];
-
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [testResults, setTestResults] = useState<TestResult[]>([]);
   const { role, setRole, theme, toggleTheme, workspace, setWorkspace } = useApp();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const active = (to: string) => (to === "/" ? path === "/" : path.startsWith(to));
-  useEffect(() => setTestResults(readStoredTestResults("tm-claims")), [path]);
+  const experience: ExperienceId = experienceForPath(path);
+  const exp = EXPERIENCES[experience];
+  const homes = Object.values(EXPERIENCES).map((e) => e.home);
+  const active = (to: string) => {
+    if (to === "/agents") return path.startsWith("/agents") && !path.startsWith("/agents/core");
+    return homes.includes(to)
+      ? path === to || path === `${to}/`
+      : path === to || path.startsWith(`${to}/`);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -138,38 +81,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const failed = isInWorkspace(workspace, "tm-claims")
-    ? testResults.filter((r) => r.status === "failed")
-    : [];
   const pendingReviews = REVIEWS.filter(
     (review) =>
       review.status === "Awaiting review" &&
-      ((role === "reviewer" && review.assignee === ROLES[role].person) ||
-        (role === "builder" && review.author === ROLES[role].person)) &&
+      (review.assignee === ROLES[role].person || review.author === ROLES[role].person) &&
       (workspace === "all" ||
         TEAMMATES.some(
           (teammate) => teammate.name === review.teammate && isInWorkspace(workspace, teammate.id),
         )),
   );
-  const pendingCount = pendingReviews.length + failed.length;
+  const pendingCount = pendingReviews.length;
   const searchItems = useMemo(
     () => [
       ...TEAMMATES.filter((x) => isInWorkspace(workspace, x.id)).map((x) => ({
         label: x.name,
-        detail: `Teammate · ${x.stage} · ${x.id}`,
-        to: "/teammate-studio",
+        detail: `Agent · ${x.stage} · ${x.id}`,
+        to: `/agents/${x.id}`,
         keywords: `${x.name} ${x.id} ${x.outcome}`,
-      })),
-      ...TASKMATES.map((x) => ({
-        label: x.name,
-        detail: `Taskmate · v${x.version} · ${x.id}`,
-        to: "/taskmate-studio",
-        keywords: `${x.name} ${x.id} ${x.purpose}`,
       })),
       ...ENGINES.map((x) => ({
         label: x.name,
-        detail: `Aria Core engine · ${x.short}`,
-        to: `/core/${x.slug}`,
+        detail: `Aria Core · ${x.short}`,
+        to: `/agents/core/${x.slug}`,
         keywords: `${x.name} ${x.short}`,
       })),
       ...REVIEWS.filter(
@@ -180,66 +113,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           ),
       ).map((x) => ({
         label: `${x.id} · ${x.title}`,
-        detail: `Review · ${x.status}`,
-        to: "/reviews",
+        detail: `Approval · ${x.status}`,
+        to: "/control-centre/approvals",
         keywords: `${x.id} ${x.title} ${x.teammate} ${x.author}`,
       })),
-      ...TEAMMATES.filter(
-        (x) =>
-          isInWorkspace(workspace, x.id) &&
-          ["Approved", "Staged", "Canary", "Production"].includes(x.stage),
-      ).map((x) => ({
-        label: `${x.name} release`,
-        detail: `Release · ${x.stage} · ${x.version}`,
-        to: "/releases",
-        keywords: `${x.name} ${x.stage} ${x.version} release`,
-      })),
-      ...TEAMMATES.filter((teammate) => isInWorkspace(workspace, teammate.id)).flatMap(
-        (teammate) =>
-          readStoredWorkflow(teammate.id)?.nodes.flatMap((node) =>
-            node.rules.map((rule) => ({
-              label: rule.field,
-              detail: `Workflow rule · ${teammate.name} · ${rule.op} ${rule.value}`,
-              to: "/teammate-studio",
-              keywords: `${rule.field} ${rule.op} ${rule.value} ${rule.then}`,
-            })),
-          ) ?? [],
+      ...Object.values(EXPERIENCES).flatMap((e) =>
+        e.groups.flatMap((g) =>
+          g.items.map((it) => ({
+            label: it.label,
+            detail: e.label,
+            to: it.to,
+            keywords: `${it.label} ${it.purpose}`,
+          })),
+        ),
       ),
-      {
-        label: "Knowledge sources",
-        detail: "Knowledge Fabric · source registry unavailable",
-        to: "/core/knowledge-fabric",
-        keywords: "knowledge sources provenance retrieval",
-      },
-      {
-        label: "Review queue",
-        detail: "Reviews and decisions",
-        to: "/reviews",
-        keywords: "review approvals",
-      },
-      {
-        label: "Testing & Evaluation",
-        detail: "Cases, readiness and traces",
-        to: "/testing",
-        keywords: "tests rules checks",
-      },
-      {
-        label: "Bundles & Releases",
-        detail: "Bundle and release lifecycle",
-        to: "/releases",
-        keywords: "bundle release deployment",
-      },
-      {
-        label: "Control Centre",
-        detail: "Integrations and governance",
-        to: "/control-centre",
-        keywords: "tools integrations governance audit",
-      },
     ],
     [workspace],
   );
   const r = ROLES[role];
-  const renderItem = (it: Item, closeMobile = false) => (
+  const renderItem = (it: NavItem, closeMobile = false) => (
     <Link
       key={`${it.label}-${it.to}`}
       to={it.to as "/"}
@@ -254,7 +146,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
     >
       <it.icon className="h-4 w-4 shrink-0" />
-      {!collapsed && <span className="truncate">{it.label}</span>}
+      {!collapsed && <span className="flex-1 truncate">{it.label}</span>}
+      {!collapsed && it.num && (
+        <span className="font-mono text-[10px] text-shell-muted">{it.num}</span>
+      )}
     </Link>
   );
   const sidebar = (mobile = false) => (
@@ -278,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {(!collapsed || mobile) && (
           <div className="leading-tight">
             <div className="text-sm font-semibold">ARIA XAI</div>
-            <div className="text-[11px] text-shell-muted">Build Studio</div>
+            <div className="text-[11px] text-shell-muted">{exp.label}</div>
           </div>
         )}
         {mobile && (
@@ -292,9 +187,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </div>
       <nav className="flex-1 space-y-3 overflow-y-auto p-2">
-        {groups.map((g) => (
-          <div key={g.label}>
-            {(!collapsed || mobile) && (
+        {exp.groups.map((g, gi) => (
+          <div key={g.label ?? gi}>
+            {g.label && (!collapsed || mobile) && (
               <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-shell-muted">
                 {g.label}
               </div>
@@ -302,14 +197,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="space-y-0.5">{g.items.map((i) => renderItem(i, mobile))}</div>
           </div>
         ))}
-        <div className="border-t border-shell-active pt-3">
-          {(!collapsed || mobile) && (
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-shell-muted">
-              Other destinations
-            </div>
-          )}
-          <div className="space-y-0.5">{external.map((i) => renderItem(i, mobile))}</div>
-        </div>
       </nav>
       {!mobile && (
         <button
@@ -357,6 +244,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Menu className="h-4 w-4" />
           </Button>
+          <nav
+            aria-label="Experience"
+            className="flex items-center rounded-md border bg-background p-0.5 text-[13px]"
+          >
+            {(Object.keys(EXPERIENCES) as ExperienceId[]).map((id) => (
+              <Link
+                key={id}
+                to={EXPERIENCES[id].home as "/"}
+                aria-current={experience === id ? "page" : undefined}
+                className={cn(
+                  "rounded px-3 py-1.5 font-medium transition-colors",
+                  experience === id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {EXPERIENCES[id].label}
+              </Link>
+            ))}
+          </nav>
           <div className="flex items-center gap-2">
             <Select value="sandbox">
               <SelectTrigger className="h-9 w-[130px]" aria-label="Environment">
@@ -374,7 +281,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SelectContent>
             </Select>
             <Select value={workspace} onValueChange={(v) => setWorkspace(v as typeof workspace)}>
-              <SelectTrigger className="h-9 w-[190px] max-sm:w-[150px]" aria-label="Workspace">
+              <SelectTrigger className="h-9 w-[185px] max-sm:w-[150px]" aria-label="Workspace">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -388,15 +295,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <button
             onClick={() => setSearchOpen(true)}
-            className="hidden min-w-[180px] flex-1 items-center gap-2 rounded-md border bg-background px-3 py-2 text-left text-sm text-muted-foreground md:flex"
+            className="hidden min-w-[160px] flex-1 items-center gap-2 rounded-md border bg-background px-3 py-2 text-left text-sm text-muted-foreground md:flex"
             aria-label="Search"
           >
             <Search className="h-4 w-4" />
-            <span className="flex-1 truncate">Search Teammates, Taskmates, rules…</span>
+            <span className="flex-1 truncate">Search agents, approvals, sections…</span>
             <kbd className="rounded border px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <span className="hidden rounded border border-dashed px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground lg:inline">
+            <span className="hidden rounded border border-dashed px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground 2xl:inline">
               Sandbox · sample data
             </span>
             <button
@@ -430,25 +337,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={review.id}
                       className="block rounded-md border p-2 text-sm hover:bg-muted"
-                      to="/reviews"
+                      to="/control-centre/approvals"
+                      search={{ reviewId: review.id }}
                     >
                       <span className="font-medium">{review.id} · review awaiting decision</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {review.title} · Open Review Queue
-                      </span>
-                    </Link>
-                  ))}
-                  {failed.slice(0, 5).map((item) => (
-                    <Link
-                      key={item.id}
-                      className="block rounded-md border p-2 text-sm hover:bg-muted"
-                      to="/testing"
-                    >
-                      <span className="font-medium">
-                        {item.id}: {item.title}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Failed check · inspect trace
+                        {review.title} · Open Approvals
                       </span>
                     </Link>
                   ))}
@@ -473,7 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
-                <DropdownMenuLabel>Switch role experience</DropdownMenuLabel>
+                <DropdownMenuLabel>View as (sample persona)</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {(Object.keys(ROLES) as Role[]).map((k) => (
                   <DropdownMenuItem
@@ -502,7 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
         <Command>
-          <CommandInput placeholder="Search Teammates, Taskmates, engines, reviews…" />
+          <CommandInput placeholder="Search agents, subsystems, approvals, sections…" />
           <CommandList>
             <CommandEmpty>No matching records found.</CommandEmpty>
             {searchItems.map((item) => (

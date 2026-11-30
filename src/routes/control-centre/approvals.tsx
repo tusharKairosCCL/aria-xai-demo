@@ -10,14 +10,14 @@ import { useApp } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
-export const Route = createFileRoute("/reviews")({
+export const Route = createFileRoute("/control-centre/approvals")({
   validateSearch: (search: Record<string, unknown>) => ({
     reviewId: typeof search.reviewId === "string" ? search.reviewId : undefined,
   }),
   head: () =>
     seo(
-      "Review Queue",
-      "Review diffs, pin comments and approve or request changes with separation of duties.",
+      "Approvals",
+      "Review changes, pin comments and approve or request changes with separation of duties.",
     ),
   component: Reviews,
 });
@@ -61,9 +61,9 @@ function Reviews() {
   return (
     <div>
       <PageHeader
-        eyebrow="Ship"
-        title="Review Queue"
-        desc="Domain experts review versioned diffs. Authors cannot approve their own work."
+        eyebrow="Control Centre"
+        title="Approvals"
+        desc="Domain experts review versioned changes. Authors cannot approve their own work."
         actions={<SampleTag />}
       />
       <div className="grid gap-6 p-8 xl:grid-cols-[340px_1fr]">

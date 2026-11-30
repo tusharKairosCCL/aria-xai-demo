@@ -77,3 +77,17 @@ export function Meter({ value, threshold }: { value: number; threshold?: number 
     </div>
   );
 }
+
+/** Placeholder body for a section that is in the navigation but not designed yet. */
+export function PlannedSection({ purpose, planned }: { purpose: string; planned: string[] }) {
+  return (
+    <Panel title="Planned for this section" action={<SampleTag>Not built yet</SampleTag>}>
+      <p className="text-sm text-muted-foreground">{purpose}</p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+        {planned.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

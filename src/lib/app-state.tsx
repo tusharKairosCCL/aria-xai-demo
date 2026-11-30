@@ -12,7 +12,7 @@ type Ctx = {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>("builder");
+  const [role, setRole] = useState<Role>("operator");
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [workspace, setWorkspace] = useState<WorkspaceId>("all");
   useEffect(() => {
@@ -21,7 +21,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const w = localStorage.getItem("aria-workspace");
     if (w === "all" || w === "claims" || w === "risk" || w === "finance") setWorkspace(w);
     const r = localStorage.getItem("aria-role");
-    if (r === "builder" || r === "reviewer" || r === "operator") setRole(r);
+    if (r === "supervisor" || r === "operator" || r === "reviewer" || r === "compliance" || r === "builder") setRole(r);
   }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");

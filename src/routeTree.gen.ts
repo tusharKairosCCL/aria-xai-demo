@@ -10,141 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ControlCentreRouteImport } from './routes/control-centre'
-import { Route as OperateRouteImport } from './routes/operate'
-import { Route as ReleasesRouteImport } from './routes/releases'
-import { Route as ReviewsRouteImport } from './routes/reviews'
-import { Route as TaskmateStudioRouteImport } from './routes/taskmate-studio'
-import { Route as TeammateStudioRouteImport } from './routes/teammate-studio'
-import { Route as TestingRouteImport } from './routes/testing'
-import { Route as CoreEngineRouteImport } from './routes/core.$engine'
+import { Route as AgentsIndexRouteImport } from './routes/agents/index'
+import { Route as AgentsAgentIdRouteImport } from './routes/agents/$agentId'
+import { Route as ControlCentreIndexRouteImport } from './routes/control-centre/index'
+import { Route as ControlCentreSectionRouteImport } from './routes/control-centre/$section'
+import { Route as ControlCentreApprovalsRouteImport } from './routes/control-centre/approvals'
+import { Route as ControlCentreReleasesRouteImport } from './routes/control-centre/releases'
+import { Route as AgentsCoreEngineRouteImport } from './routes/agents/core/$engine'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ControlCentreRoute = ControlCentreRouteImport.update({
-  id: '/control-centre',
-  path: '/control-centre',
+const AgentsIndexRoute = AgentsIndexRouteImport.update({
+  id: '/agents/',
+  path: '/agents/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OperateRoute = OperateRouteImport.update({
-  id: '/operate',
-  path: '/operate',
+const AgentsAgentIdRoute = AgentsAgentIdRouteImport.update({
+  id: '/agents/$agentId',
+  path: '/agents/$agentId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReleasesRoute = ReleasesRouteImport.update({
-  id: '/releases',
-  path: '/releases',
+const ControlCentreIndexRoute = ControlCentreIndexRouteImport.update({
+  id: '/control-centre/',
+  path: '/control-centre/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewsRoute = ReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
+const ControlCentreSectionRoute = ControlCentreSectionRouteImport.update({
+  id: '/control-centre/$section',
+  path: '/control-centre/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TaskmateStudioRoute = TaskmateStudioRouteImport.update({
-  id: '/taskmate-studio',
-  path: '/taskmate-studio',
+const ControlCentreApprovalsRoute = ControlCentreApprovalsRouteImport.update({
+  id: '/control-centre/approvals',
+  path: '/control-centre/approvals',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeammateStudioRoute = TeammateStudioRouteImport.update({
-  id: '/teammate-studio',
-  path: '/teammate-studio',
+const ControlCentreReleasesRoute = ControlCentreReleasesRouteImport.update({
+  id: '/control-centre/releases',
+  path: '/control-centre/releases',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TestingRoute = TestingRouteImport.update({
-  id: '/testing',
-  path: '/testing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CoreEngineRoute = CoreEngineRouteImport.update({
-  id: '/core/$engine',
-  path: '/core/$engine',
+const AgentsCoreEngineRoute = AgentsCoreEngineRouteImport.update({
+  id: '/agents/core/$engine',
+  path: '/agents/core/$engine',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/control-centre': typeof ControlCentreRoute
-  '/operate': typeof OperateRoute
-  '/releases': typeof ReleasesRoute
-  '/reviews': typeof ReviewsRoute
-  '/taskmate-studio': typeof TaskmateStudioRoute
-  '/teammate-studio': typeof TeammateStudioRoute
-  '/testing': typeof TestingRoute
-  '/core/$engine': typeof CoreEngineRoute
+  '/agents/$agentId': typeof AgentsAgentIdRoute
+  '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/approvals': typeof ControlCentreApprovalsRoute
+  '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/agents/': typeof AgentsIndexRoute
+  '/control-centre/': typeof ControlCentreIndexRoute
+  '/agents/core/$engine': typeof AgentsCoreEngineRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/control-centre': typeof ControlCentreRoute
-  '/operate': typeof OperateRoute
-  '/releases': typeof ReleasesRoute
-  '/reviews': typeof ReviewsRoute
-  '/taskmate-studio': typeof TaskmateStudioRoute
-  '/teammate-studio': typeof TeammateStudioRoute
-  '/testing': typeof TestingRoute
-  '/core/$engine': typeof CoreEngineRoute
+  '/agents/$agentId': typeof AgentsAgentIdRoute
+  '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/approvals': typeof ControlCentreApprovalsRoute
+  '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/agents': typeof AgentsIndexRoute
+  '/control-centre': typeof ControlCentreIndexRoute
+  '/agents/core/$engine': typeof AgentsCoreEngineRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/control-centre': typeof ControlCentreRoute
-  '/operate': typeof OperateRoute
-  '/releases': typeof ReleasesRoute
-  '/reviews': typeof ReviewsRoute
-  '/taskmate-studio': typeof TaskmateStudioRoute
-  '/teammate-studio': typeof TeammateStudioRoute
-  '/testing': typeof TestingRoute
-  '/core/$engine': typeof CoreEngineRoute
+  '/agents/$agentId': typeof AgentsAgentIdRoute
+  '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/approvals': typeof ControlCentreApprovalsRoute
+  '/control-centre/releases': typeof ControlCentreReleasesRoute
+  '/agents/': typeof AgentsIndexRoute
+  '/control-centre/': typeof ControlCentreIndexRoute
+  '/agents/core/$engine': typeof AgentsCoreEngineRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/control-centre'
-    | '/operate'
-    | '/releases'
-    | '/reviews'
-    | '/taskmate-studio'
-    | '/teammate-studio'
-    | '/testing'
-    | '/core/$engine'
+    | '/agents/$agentId'
+    | '/control-centre/$section'
+    | '/control-centre/approvals'
+    | '/control-centre/releases'
+    | '/agents/'
+    | '/control-centre/'
+    | '/agents/core/$engine'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agents/$agentId'
+    | '/control-centre/$section'
+    | '/control-centre/approvals'
+    | '/control-centre/releases'
+    | '/agents'
     | '/control-centre'
-    | '/operate'
-    | '/releases'
-    | '/reviews'
-    | '/taskmate-studio'
-    | '/teammate-studio'
-    | '/testing'
-    | '/core/$engine'
+    | '/agents/core/$engine'
   id:
     | '__root__'
     | '/'
-    | '/control-centre'
-    | '/operate'
-    | '/releases'
-    | '/reviews'
-    | '/taskmate-studio'
-    | '/teammate-studio'
-    | '/testing'
-    | '/core/$engine'
+    | '/agents/$agentId'
+    | '/control-centre/$section'
+    | '/control-centre/approvals'
+    | '/control-centre/releases'
+    | '/agents/'
+    | '/control-centre/'
+    | '/agents/core/$engine'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ControlCentreRoute: typeof ControlCentreRoute
-  OperateRoute: typeof OperateRoute
-  ReleasesRoute: typeof ReleasesRoute
-  ReviewsRoute: typeof ReviewsRoute
-  TaskmateStudioRoute: typeof TaskmateStudioRoute
-  TeammateStudioRoute: typeof TeammateStudioRoute
-  TestingRoute: typeof TestingRoute
-  CoreEngineRoute: typeof CoreEngineRoute
+  AgentsAgentIdRoute: typeof AgentsAgentIdRoute
+  ControlCentreSectionRoute: typeof ControlCentreSectionRoute
+  ControlCentreApprovalsRoute: typeof ControlCentreApprovalsRoute
+  ControlCentreReleasesRoute: typeof ControlCentreReleasesRoute
+  AgentsIndexRoute: typeof AgentsIndexRoute
+  ControlCentreIndexRoute: typeof ControlCentreIndexRoute
+  AgentsCoreEngineRoute: typeof AgentsCoreEngineRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -156,60 +143,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/control-centre': {
-      id: '/control-centre'
+    '/agents/': {
+      id: '/agents/'
+      path: '/agents'
+      fullPath: '/agents/'
+      preLoaderRoute: typeof AgentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agents/$agentId': {
+      id: '/agents/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/agents/$agentId'
+      preLoaderRoute: typeof AgentsAgentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/control-centre/': {
+      id: '/control-centre/'
       path: '/control-centre'
-      fullPath: '/control-centre'
-      preLoaderRoute: typeof ControlCentreRouteImport
+      fullPath: '/control-centre/'
+      preLoaderRoute: typeof ControlCentreIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/operate': {
-      id: '/operate'
-      path: '/operate'
-      fullPath: '/operate'
-      preLoaderRoute: typeof OperateRouteImport
+    '/control-centre/$section': {
+      id: '/control-centre/$section'
+      path: '/control-centre/$section'
+      fullPath: '/control-centre/$section'
+      preLoaderRoute: typeof ControlCentreSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/releases': {
-      id: '/releases'
-      path: '/releases'
-      fullPath: '/releases'
-      preLoaderRoute: typeof ReleasesRouteImport
+    '/control-centre/approvals': {
+      id: '/control-centre/approvals'
+      path: '/control-centre/approvals'
+      fullPath: '/control-centre/approvals'
+      preLoaderRoute: typeof ControlCentreApprovalsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reviews': {
-      id: '/reviews'
-      path: '/reviews'
-      fullPath: '/reviews'
-      preLoaderRoute: typeof ReviewsRouteImport
+    '/control-centre/releases': {
+      id: '/control-centre/releases'
+      path: '/control-centre/releases'
+      fullPath: '/control-centre/releases'
+      preLoaderRoute: typeof ControlCentreReleasesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/taskmate-studio': {
-      id: '/taskmate-studio'
-      path: '/taskmate-studio'
-      fullPath: '/taskmate-studio'
-      preLoaderRoute: typeof TaskmateStudioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/teammate-studio': {
-      id: '/teammate-studio'
-      path: '/teammate-studio'
-      fullPath: '/teammate-studio'
-      preLoaderRoute: typeof TeammateStudioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/testing': {
-      id: '/testing'
-      path: '/testing'
-      fullPath: '/testing'
-      preLoaderRoute: typeof TestingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/core/$engine': {
-      id: '/core/$engine'
-      path: '/core/$engine'
-      fullPath: '/core/$engine'
-      preLoaderRoute: typeof CoreEngineRouteImport
+    '/agents/core/$engine': {
+      id: '/agents/core/$engine'
+      path: '/agents/core/$engine'
+      fullPath: '/agents/core/$engine'
+      preLoaderRoute: typeof AgentsCoreEngineRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -217,14 +197,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ControlCentreRoute: ControlCentreRoute,
-  OperateRoute: OperateRoute,
-  ReleasesRoute: ReleasesRoute,
-  ReviewsRoute: ReviewsRoute,
-  TaskmateStudioRoute: TaskmateStudioRoute,
-  TeammateStudioRoute: TeammateStudioRoute,
-  TestingRoute: TestingRoute,
-  CoreEngineRoute: CoreEngineRoute,
+  AgentsAgentIdRoute: AgentsAgentIdRoute,
+  ControlCentreSectionRoute: ControlCentreSectionRoute,
+  ControlCentreApprovalsRoute: ControlCentreApprovalsRoute,
+  ControlCentreReleasesRoute: ControlCentreReleasesRoute,
+  AgentsIndexRoute: AgentsIndexRoute,
+  ControlCentreIndexRoute: ControlCentreIndexRoute,
+  AgentsCoreEngineRoute: AgentsCoreEngineRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
