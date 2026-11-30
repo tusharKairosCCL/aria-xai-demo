@@ -271,7 +271,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {exp.groups.map((g, gi) => (
           <div key={g.label ?? gi}>
             {g.label && (
-              <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-shell-muted">
+              <div className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-shell-muted">
                 {g.label}
               </div>
             )}
