@@ -91,7 +91,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSettingsPanel(false);
     const prev = prevPath.current;
     prevPath.current = path;
-    if (!prev || prev === path) return;
+    // The site root only redirects to the Overview, so it is never a page to go back to.
+    if (!prev || prev === path || prev === "/") return;
     if (fromMenu || !path.startsWith("/control-centre")) {
       setBackTo(null);
       return;
