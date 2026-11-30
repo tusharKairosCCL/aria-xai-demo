@@ -455,7 +455,8 @@ export const RECENT_CHANGES = [
 
 export type ApprovalKind =
   "Rule change" | "Learned procedure" | "Learned fact" | "Policy change" | "Autonomy change";
-export type ApprovalStatus = "Awaiting review" | "Changes requested" | "Approved";
+export type ApprovalStatus =
+  "Awaiting review" | "Changes requested" | "Approved" | "Approved for canary" | "Rejected";
 export type Approval = {
   id: string;
   kind: ApprovalKind;
@@ -506,15 +507,17 @@ export const APPROVALS: Approval[] = [
     submitted: "1 h ago",
     status: "Awaiting review",
     risk: "High",
-    basis: "Calloway Health Plan bulletin (fictional), effective 1 Jan 2027",
-    impact: "Replay: 31 of 1,200 past decisions change outcome (sample)",
+    basis: "Calloway bulletin 2026-31 adds two MRI codes to the prior-auth list from 15 Dec",
+    impact: "Ari and Clara hold MRI 70553 and 72158 claims until a valid auth is on file",
     diff: [
-      { t: " ", s: "rule: PA-12 prior_auth_required" },
-      { t: " ", s: "payer: calloway_health_plan" },
-      { t: "-", s: "codes: [72141, 72148, 73721]" },
-      { t: "+", s: "codes: [72141, 72148, 73721, 70551, 70552, 70553]" },
-      { t: "+", s: "effective_from: 2027-01-01" },
-      { t: " ", s: "cite: calloway-bulletin-2026-11" },
+      { t: " ", s: "when:" },
+      { t: " ", s: "  payer: calloway" },
+      { t: "-", s: "  cpt_in: [70551, 72148, 73721]" },
+      { t: "+", s: "  cpt_in: [70551, 70553, 72148, 72158, 73721]" },
+      { t: " ", s: "source:" },
+      { t: "-", s: '  doc: "Calloway provider manual, section 4.2"' },
+      { t: "+", s: '  doc: "Calloway bulletin 2026-31, MRI update"' },
+      { t: "+", s: "  effective: 2026-12-15" },
     ],
   },
   {
@@ -550,7 +553,7 @@ export const APPROVALS: Approval[] = [
     submitted: "2 d ago",
     status: "Awaiting review",
     risk: "High",
-    basis: "96.4% agreement with billing specialists over 30 days (sample)",
+    basis: "96.4% agreement with eligibility specialists over 30 days (sample)",
     impact: "Acts on its own when every check passes; escalates otherwise",
     diff: [
       { t: "-", s: "autonomy: Copilot" },

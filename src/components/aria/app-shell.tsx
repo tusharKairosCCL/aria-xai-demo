@@ -68,6 +68,7 @@ const DEMO_GUIDE_URL = `${import.meta.env.BASE_URL}demo-guide/index.html`;
 /** Screens that have had their design pass; every other screen shows an Under review tag. */
 const REVISED = [
   "/control-centre",
+  "/control-centre/approvals",
   "/agents",
   "/agents/core/cognitive-core",
   "/agents/core/motivation-engine",
@@ -527,7 +528,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="hidden h-10 items-center gap-2 rounded-lg border border-shell-line px-3 text-sm text-shell-foreground transition-colors hover:bg-shell-active sm:inline-flex"
                 >
                   <BookOpenText className="h-4 w-4 text-primary" />
-                  Demo guide
+                  <span className="hidden 2xl:inline">Demo guide</span>
                 </a>
               </Tip>
               <DropdownMenu>
@@ -544,8 +545,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {r.initials}
                     </div>
                     <div className="hidden text-left leading-tight md:block">
-                      <div className="text-sm font-medium">{r.person}</div>
-                      <div className="text-xs text-shell-muted">{r.label}</div>
+                      <div className="max-w-[150px] truncate text-sm font-medium">{r.person}</div>
+                      <div className="max-w-[150px] truncate text-xs text-shell-muted">
+                        {r.label}
+                      </div>
                     </div>
                     <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
                   </DropdownMenuTrigger>
