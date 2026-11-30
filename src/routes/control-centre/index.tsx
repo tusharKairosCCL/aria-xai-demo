@@ -84,6 +84,9 @@ function ControlOverview() {
 
   const inScope = (id: string) => workspace === "all" || workspaceOf(id)?.id === workspace;
   const team = TEAMMATES.filter((t) => inScope(t.id));
+  const liveTotal = team.reduce((s, t) => s + t.sample.decisions, 0);
+  const liveEsc = team.reduce((s, t) => s + (t.sample.decisions * t.sample.escalated) / 100, 0);
+  const liveBlocks = team.reduce((s, t) => s + t.sample.blocks, 0);
   const paused = team.filter((t) => agents[t.id]?.run !== "Running");
   const pending = [...requests, ...APPROVALS].filter(
     (a) =>
@@ -203,17 +206,28 @@ function ControlOverview() {
         <KpiTiles team={team} workspace={workspace} />
       </div>
 
+      <Panel
+        title="Live pulse"
+        action={<SampleTag>Simulated from sample volumes</SampleTag>}
+        contentClassName="p-3"
+      >
+        <LivePulse
+          perHour={Math.round(liveTotal / 168)}
+          escalationRate={liveTotal ? liveEsc / liveTotal : 0}
+          blockRate={liveTotal ? liveBlocks / liveTotal : 0}
+        />
+      </Panel>
+
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <Panel
-          title="Live pulse"
-          action={<SampleTag>Illustrative animation</SampleTag>}
-          contentClassName="p-3"
+          title={workspace === "telecom" ? "First-contact resolution" : "Clean claims rate"}
+          action={<SampleTag />}
         >
-          <LivePulse />
-          <p className="px-2 pt-3 text-xs text-muted-foreground">
-            Each dot is a decision moving through Aria Core. Amber dots are handed to a person.
-            Select a subsystem to open it in Agent Space.
-          </p>
+          <LineChart
+            data={workspace === "telecom" ? FIRST_CONTACT : CLEAN_CLAIMS}
+            target={workspace === "telecom" ? 77 : 92}
+            releases={[3, 8]}
+          />
         </Panel>
         <Panel title="What changed today" contentClassName="p-2">
           <ul>
@@ -237,15 +251,50 @@ function ControlOverview() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <Panel
-          title={workspace === "telecom" ? "First-contact resolution" : "Clean claims rate"}
-          action={<SampleTag />}
-        >
-          <LineChart
-            data={workspace === "telecom" ? FIRST_CONTACT : CLEAN_CLAIMS}
-            target={workspace === "telecom" ? 77 : 92}
-            releases={[3, 8]}
-          />
+        <Panel title="Workspaces" contentClassName="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-5 py-2.5 font-medium">Workspace</th>
+                  <th className="px-3 py-2.5 font-medium">Bundle</th>
+                  <th className="px-3 py-2.5 font-medium">Agents</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-5 py-2.5 font-medium">Decisions · 7 d</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspaces.map((w) => {
+                  const ids = w.teammateIds ?? [];
+                  const stopped = ids.filter((id) => agents[id]?.run !== "Running").length;
+                  return (
+                    <tr key={w.id} className="border-b last:border-0">
+                      <td className="px-5 py-3">
+                        <div className="font-medium">{w.name}</div>
+                        <div className="text-xs text-muted-foreground">{w.org}</div>
+                      </td>
+                      <td className="px-3 py-3 font-mono text-xs">{w.bundle}</td>
+                      <td className="px-3 py-3">{ids.length}</td>
+                      <td className="px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span
+                            className={cn(
+                              "h-2 w-2 rounded-full",
+                              stopped ? "bg-warning" : "bg-teal",
+                            )}
+                          />
+                          {stopped ? `${stopped} paused` : "All running"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <Spark data={WS_SPARK[w.id] ?? []} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Panel>
         <Panel title="Autonomy map" action={<SampleTag />}>
           <div className="space-y-2">
@@ -273,49 +322,6 @@ function ControlOverview() {
           </div>
         </Panel>
       </div>
-
-      <Panel title="Workspaces" contentClassName="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-5 py-2.5 font-medium">Workspace</th>
-                <th className="px-3 py-2.5 font-medium">Bundle</th>
-                <th className="px-3 py-2.5 font-medium">Agents</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-5 py-2.5 font-medium">Decisions · 7 d</th>
-              </tr>
-            </thead>
-            <tbody>
-              {workspaces.map((w) => {
-                const ids = w.teammateIds ?? [];
-                const stopped = ids.filter((id) => agents[id]?.run !== "Running").length;
-                return (
-                  <tr key={w.id} className="border-b last:border-0">
-                    <td className="px-5 py-3">
-                      <div className="font-medium">{w.name}</div>
-                      <div className="text-xs text-muted-foreground">{w.org}</div>
-                    </td>
-                    <td className="px-3 py-3 font-mono text-xs">{w.bundle}</td>
-                    <td className="px-3 py-3">{ids.length}</td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs">
-                        <span
-                          className={cn("h-2 w-2 rounded-full", stopped ? "bg-warning" : "bg-teal")}
-                        />
-                        {stopped ? `${stopped} paused` : "All running"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <Spark data={WS_SPARK[w.id] ?? []} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
     </div>
   );
 }

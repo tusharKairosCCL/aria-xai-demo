@@ -108,6 +108,9 @@
   --pulse-dot: #7dd3e3;
   --pulse-ink: #dfe7f1;
   --pulse-esc: #f0b25a;
+  --pulse-ok: #5fd0c0;
+  --pulse-block: #f2706d;
+  --pulse-learn: #a891f8;
 }
 
 .dark {
@@ -158,6 +161,9 @@
   --pulse-dot: #7dd3e3;
   --pulse-ink: #dfe7f1;
   --pulse-esc: #e3a33b;
+  --pulse-ok: #5fd0c0;
+  --pulse-block: #f2706d;
+  --pulse-learn: #a891f8;
 }
 
 @layer base {

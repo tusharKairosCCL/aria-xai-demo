@@ -1,48 +1,110 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { ENGINES } from "@/lib/aria-data";
+import { ENGINES, type EngineSlug } from "@/lib/aria-data";
 
 /**
- * Animated, illustrative view of decisions flowing through the six Aria Core subsystems.
- * Sample animation only: it is not driven by live data.
+ * Simulated view of decisions flowing through Aria Core, left to right.
+ * Volumes and outcome mix come from the sample figures passed in; nothing here is live data.
  */
-const NODES = [
-  { x: 0.13, y: 0.5 },
-  { x: 0.33, y: 0.24 },
-  { x: 0.33, y: 0.76 },
-  { x: 0.53, y: 0.5 },
-  { x: 0.73, y: 0.24 },
-  { x: 0.73, y: 0.76 },
-];
-// Order a decision travels in: Interface → Cognitive → Knowledge → Swarm → Motivation → Sentinel.
-const PATH_SLUGS = [
-  "anthropomorphic-interface",
-  "cognitive-core",
-  "knowledge-fabric",
-  "swarm-orchestrator",
-  "motivation-engine",
-  "governance-sentinel",
-] as const;
-const EDGES: [number, number][] = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [2, 3],
-  [3, 4],
-  [3, 5],
-  [4, 5],
-];
-const OUT = { x: 0.93, y: 0.42 };
-const ESC = { x: 0.93, y: 0.86 };
 
-type Dot = { route: { x: number; y: number }[]; t: number; speed: number; esc: boolean };
+type Pt = { x: number; y: number };
+type Seg = { a: Pt; c?: Pt; b: Pt; node?: NodeKey };
+type NodeKey = "in" | "iface" | "core" | "fabric" | "swarm" | "sentinel" | "motivation";
+type Outcome = "ok" | "esc" | "block";
 
-function cssVar(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const N: Record<NodeKey, Pt> = {
+  in: { x: 0.035, y: 0.42 },
+  iface: { x: 0.155, y: 0.42 },
+  core: { x: 0.325, y: 0.42 },
+  fabric: { x: 0.325, y: 0.13 },
+  swarm: { x: 0.5, y: 0.42 },
+  sentinel: { x: 0.675, y: 0.42 },
+  motivation: { x: 0.5, y: 0.82 },
+};
+const EXIT: Record<Outcome, Pt> = {
+  ok: { x: 0.86, y: 0.16 },
+  esc: { x: 0.86, y: 0.42 },
+  block: { x: 0.86, y: 0.68 },
+};
+const SLUG: Partial<Record<NodeKey, EngineSlug>> = {
+  iface: "anthropomorphic-interface",
+  core: "cognitive-core",
+  fabric: "knowledge-fabric",
+  swarm: "swarm-orchestrator",
+  sentinel: "governance-sentinel",
+  motivation: "motivation-engine",
+};
+const SUB: Partial<Record<NodeKey, string>> = {
+  iface: "Intake",
+  core: "Reasoning",
+  fabric: "Lookup",
+  swarm: "Execution",
+  sentinel: "Gate",
+  motivation: "Learning loop",
+};
+const exitCtrl = (o: Outcome): Pt => ({
+  x: 0.77,
+  y: o === "ok" ? 0.16 : o === "esc" ? 0.42 : 0.68,
+});
+const LOOP: Seg[] = [
+  { a: { x: 0.82, y: 0.58 }, c: { x: 0.74, y: 0.9 }, b: N.motivation },
+  { a: N.motivation, c: { x: 0.36, y: 0.9 }, b: { x: 0.33, y: 0.56 }, node: "core" },
+];
+
+function route(outcome: Outcome, lookup: boolean): Seg[] {
+  const r: Seg[] = [
+    { a: N.in, b: N.iface, node: "iface" },
+    { a: N.iface, b: N.core, node: "core" },
+  ];
+  if (lookup) {
+    r.push({ a: N.core, c: { x: 0.25, y: 0.2 }, b: N.fabric, node: "fabric" });
+    r.push({ a: N.fabric, c: { x: 0.4, y: 0.2 }, b: N.core, node: "core" });
+  }
+  r.push({ a: N.core, b: N.swarm, node: "swarm" }, { a: N.swarm, b: N.sentinel, node: "sentinel" });
+  r.push({ a: N.sentinel, c: exitCtrl(outcome), b: EXIT[outcome] });
+  return r;
 }
 
-export function LivePulse({ height = 280 }: { height?: number }) {
+function at(s: Seg, t: number): Pt {
+  if (!s.c) return { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t };
+  const u = 1 - t;
+  return {
+    x: u * u * s.a.x + 2 * u * t * s.c.x + t * t * s.b.x,
+    y: u * u * s.a.y + 2 * u * t * s.c.y + t * t * s.b.y,
+  };
+}
+
+type Dot = { segs: Seg[]; t: number; speed: number; kind: Outcome | "learn" };
+
+const cssVar = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+export function LivePulse({
+  perHour,
+  escalationRate,
+  blockRate,
+  height = 250,
+}: {
+  /** Sample decisions per hour in scope; also the starting counter total. */
+  perHour: number;
+  /** Share of decisions escalated to a person, 0–1. */
+  escalationRate: number;
+  /** Share of decisions blocked by a guardrail, 0–1 (boosted slightly so blocks are visible). */
+  blockRate: number;
+  height?: number;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const counters = useRef<Record<Outcome, HTMLSpanElement | null>>({
+    ok: null,
+    esc: null,
+    block: null,
+  });
+  const base: Record<Outcome, number> = {
+    esc: Math.round(perHour * escalationRate),
+    block: Math.round(perHour * blockRate),
+    ok: 0,
+  };
+  base.ok = Math.max(0, perHour - base.esc - base.block);
+  const summary = `Simulated from sample volumes. In the last hour about ${perHour} decisions: ${base.ok} resolved, ${base.esc} escalated to a person, ${base.block} blocked by a guardrail.`;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -50,6 +112,11 @@ export function LivePulse({ height = 280 }: { height?: number }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const counts = { ...base };
+    for (const o of ["ok", "esc", "block"] as Outcome[]) {
+      const el = counters.current[o];
+      if (el) el.textContent = counts[o].toLocaleString("en-US");
+    }
     let raf = 0;
     let w = 0;
     let h = 0;
@@ -65,99 +132,226 @@ export function LivePulse({ height = 280 }: { height?: number }) {
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const glow: Partial<Record<NodeKey, number>> = {};
+    const flash: { at: number }[] = [];
     const dots: Dot[] = [];
+    const visibleBlock = Math.max(blockRate, 0.006);
     const spawn = () => {
-      const a = Math.random() < 0.5 ? 1 : 2;
-      const b = Math.random() < 0.5 ? 4 : 5;
-      const esc = Math.random() < 0.09;
-      const route = [NODES[0]!, NODES[a]!, NODES[3]!, NODES[b]!];
-      route.push(esc ? ESC : OUT);
-      dots.push({ route, t: 0, speed: 0.0035 + Math.random() * 0.003, esc });
+      const r = Math.random();
+      const kind: Outcome =
+        r < visibleBlock ? "block" : r < visibleBlock + escalationRate ? "esc" : "ok";
+      dots.push({
+        segs: route(kind, Math.random() < 0.55),
+        t: 0,
+        speed: 0.016 + Math.random() * 0.008,
+        kind,
+      });
+    };
+    const spawnLearn = () => dots.push({ segs: LOOP, t: 0, speed: 0.006, kind: "learn" });
+
+    const P = (p: Pt) => [p.x * w, p.y * h] as const;
+    const path = (s: Seg) => {
+      ctx.beginPath();
+      ctx.moveTo(...P(s.a));
+      if (s.c) ctx.quadraticCurveTo(...P(s.c), ...P(s.b));
+      else ctx.lineTo(...P(s.b));
+      ctx.stroke();
     };
 
-    const draw = () => {
-      const bg = cssVar("--pulse-bg");
-      const line = cssVar("--pulse-line");
-      const dotC = cssVar("--pulse-dot");
-      const ink = cssVar("--pulse-ink");
-      const escC = cssVar("--pulse-esc");
-      ctx.fillStyle = bg;
+    const draw = (now: number) => {
+      const c = {
+        bg: cssVar("--pulse-bg"),
+        line: cssVar("--pulse-line"),
+        dot: cssVar("--pulse-dot"),
+        ok: cssVar("--pulse-ok"),
+        esc: cssVar("--pulse-esc"),
+        block: cssVar("--pulse-block"),
+        learn: cssVar("--pulse-learn"),
+      };
+      ctx.fillStyle = c.bg;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = line;
+
+      // Paths
       ctx.lineWidth = 1.5;
-      for (const [i, j] of EDGES) {
-        ctx.beginPath();
-        ctx.moveTo(NODES[i]!.x * w, NODES[i]!.y * h);
-        ctx.lineTo(NODES[j]!.x * w, NODES[j]!.y * h);
-        ctx.stroke();
+      ctx.strokeStyle = c.line;
+      ctx.setLineDash([]);
+      for (const s of route("ok", true).slice(0, 6)) path(s);
+      for (const o of ["ok", "esc", "block"] as Outcome[]) {
+        ctx.strokeStyle = o === "ok" ? c.line : o === "esc" ? `${c.esc}55` : `${c.block}55`;
+        path({ a: N.sentinel, c: exitCtrl(o), b: EXIT[o] });
       }
-      for (const end of [OUT, ESC]) {
-        for (const k of [4, 5]) {
-          ctx.beginPath();
-          ctx.moveTo(NODES[k]!.x * w, NODES[k]!.y * h);
-          ctx.lineTo(end.x * w, end.y * h);
-          ctx.stroke();
+      ctx.strokeStyle = `${c.learn}66`;
+      ctx.setLineDash([4, 5]);
+      for (const s of LOOP) path(s);
+      ctx.setLineDash([]);
+
+      // Node glows
+      for (const [k, t0] of Object.entries(glow) as [NodeKey, number][]) {
+        const age = (now - t0) / 450;
+        if (age > 1) continue;
+        const [x, y] = P(N[k]);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 58);
+        g.addColorStop(0, `rgba(125,211,227,${0.28 * (1 - age)})`);
+        g.addColorStop(1, "rgba(125,211,227,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 60, y - 60, 120, 120);
+      }
+      for (let i = flash.length - 1; i >= 0; i--) {
+        const age = (now - flash[i]!.at) / 600;
+        if (age > 1) {
+          flash.splice(i, 1);
+          continue;
         }
+        const [x, y] = P(N.sentinel);
+        ctx.strokeStyle = c.block;
+        ctx.globalAlpha = 1 - age;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 30 + age * 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.5;
       }
-      if (!reduce && Math.random() < 0.22) spawn();
+
+      // Dots
+      if (!reduce) {
+        if (Math.random() < 0.2) spawn();
+        if (Math.random() < 0.004) spawnLearn();
+      }
       for (let i = dots.length - 1; i >= 0; i--) {
         const d = dots[i]!;
-        d.t += d.speed;
-        const seg = Math.floor(d.t);
-        if (seg >= d.route.length - 1) {
+        const before = Math.floor(d.t);
+        d.t += d.speed * (d.segs[Math.floor(d.t)]?.c ? 1.4 : 1);
+        const idx = Math.floor(d.t);
+        if (idx !== before) {
+          const passed = d.segs[before]?.node;
+          if (passed) glow[passed] = now;
+          if (d.kind === "block" && d.segs[before]?.node === "sentinel") flash.push({ at: now });
+        }
+        if (idx >= d.segs.length) {
+          if (d.kind !== "learn") {
+            counts[d.kind] += 1;
+            const el = counters.current[d.kind];
+            if (el) el.textContent = counts[d.kind].toLocaleString("en-US");
+          }
           dots.splice(i, 1);
           continue;
         }
-        const f = d.t - seg;
-        const a = d.route[seg]!;
-        const b = d.route[seg + 1]!;
-        const x = (a.x + (b.x - a.x) * f) * w;
-        const y = (a.y + (b.y - a.y) * f) * h;
+        const seg = d.segs[idx]!;
+        // Colour shows the outcome once the dot leaves the Sentinel gate.
+        const leaving = d.kind !== "learn" && idx === d.segs.length - 1;
+        const col =
+          d.kind === "learn"
+            ? c.learn
+            : !leaving
+              ? c.dot
+              : d.kind === "ok"
+                ? c.ok
+                : d.kind === "esc"
+                  ? c.esc
+                  : c.block;
+        const [x, y] = P(at(seg, d.t - idx));
+        ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.fillStyle = d.esc ? escC : dotC;
-        ctx.globalAlpha = 0.9;
-        ctx.arc(x, y, d.esc ? 3 : 2.2, 0, Math.PI * 2);
+        ctx.arc(x, y, d.kind === "ok" ? 2.2 : 3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
       }
-      ctx.font = "500 11px 'IBM Plex Sans', sans-serif";
-      ctx.fillStyle = ink;
-      ctx.textAlign = "right";
-      ctx.fillText("Resolved", w - 10, OUT.y * h - 10);
-      ctx.fillStyle = escC;
-      ctx.fillText("Escalated to a person", w - 10, Math.min(ESC.y * h + 18, h - 8));
-      raf = requestAnimationFrame(draw);
+      if (!reduce) raf = requestAnimationFrame(draw);
     };
-    if (reduce) for (let i = 0; i < 40; i++) spawn();
-    draw();
-    if (reduce) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perHour, escalationRate, blockRate]);
 
+  const nodeKeys = Object.keys(SLUG) as NodeKey[];
   return (
-    <div className="relative overflow-hidden rounded-xl" style={{ height }}>
+    <div
+      className="relative overflow-hidden rounded-xl"
+      style={{ height, background: "var(--pulse-bg)" }}
+      role="img"
+      aria-label={summary}
+    >
       <canvas ref={ref} className="absolute inset-0 h-full w-full" aria-hidden />
-      {PATH_SLUGS.map((slug, i) => {
-        const e = ENGINES.find((x) => x.slug === slug)!;
-        const n = NODES[i]!;
+      <span
+        className="absolute -translate-x-1/2 -translate-y-1/2 text-center text-[11px] leading-tight text-[var(--pulse-ink)]/70"
+        style={{ left: `${N.in.x * 100 + 1}%`, top: `${N.in.y * 100 - 13}%` }}
+        aria-hidden
+      >
+        Requests
+      </span>
+      {nodeKeys.map((k) => {
+        const e = ENGINES.find((x) => x.slug === SLUG[k])!;
+        const num = String(ENGINES.indexOf(e) + 1).padStart(2, "0");
         return (
           <Link
-            key={slug}
+            key={k}
             to="/agents/core/$engine"
-            params={{ engine: slug }}
-            className="absolute max-w-[118px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-white/10 bg-[#0f2034]/90 px-2.5 py-1.5 text-center text-[11px] font-medium leading-tight text-[#dfe7f1] shadow-lg backdrop-blur transition-colors hover:border-[#7dd3e3]/60"
-            style={{ left: `${n.x * 100}%`, top: `${n.y * 100}%` }}
+            params={{ engine: e.slug }}
+            title={`${e.name} · ${e.short}`}
+            className="absolute w-[150px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-white/10 bg-[#0f2034]/95 px-2.5 py-1.5 text-[#dfe7f1] shadow-lg outline-none transition-colors hover:border-[#7dd3e3]/70 focus-visible:ring-2 focus-visible:ring-[#7dd3e3]"
+            style={{ left: `${N[k].x * 100}%`, top: `${N[k].y * 100}%` }}
           >
-            <span className="block font-mono text-[10px] text-[#7dd3e3]">
-              0{ENGINES.indexOf(e) + 1}
+            <span className="flex items-center gap-1.5 text-[10px] text-[#7dd3e3]">
+              <span className="font-mono">{num}</span>
+              <span className="uppercase tracking-wider text-[#9fb0c4]">{SUB[k]}</span>
             </span>
-            {e.name}
+            <span className="block text-[12px] font-medium leading-tight">{e.name}</span>
           </Link>
         );
       })}
+      <span
+        className="absolute -translate-x-1/2 text-[10px] text-[var(--pulse-learn)]"
+        style={{ left: `${N.motivation.x * 100 + 17}%`, top: `${N.motivation.y * 100 - 12}%` }}
+        aria-hidden
+      >
+        proposed procedures → Approvals
+      </span>
+      {(["ok", "esc", "block"] as Outcome[]).map((o) => (
+        <div
+          key={o}
+          className="absolute flex -translate-y-1/2 items-center gap-2"
+          style={{ left: `${EXIT[o].x * 100}%`, top: `${EXIT[o].y * 100}%` }}
+        >
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{
+              background: `var(--pulse-${o === "ok" ? "ok" : o === "esc" ? "esc" : "block"})`,
+            }}
+          />
+          <span className="leading-tight">
+            <span
+              ref={(el) => {
+                counters.current[o] = el;
+              }}
+              className="block font-mono text-[15px] font-semibold tabular-nums text-[#eef3f9]"
+            >
+              {base[o].toLocaleString("en-US")}
+            </span>
+            <span className="block text-[10.5px] text-[#9fb0c4]">
+              {o === "ok" ? "Resolved" : o === "esc" ? "Escalated" : "Blocked"}
+            </span>
+          </span>
+        </div>
+      ))}
+      <div className="absolute bottom-2 left-3 flex gap-3 text-[10.5px] text-[#9fb0c4]" aria-hidden>
+        <Legend c="--pulse-dot">In progress</Legend>
+        <Legend c="--pulse-ok">Resolved</Legend>
+        <Legend c="--pulse-esc">Escalated</Legend>
+        <Legend c="--pulse-block">Blocked</Legend>
+        <Legend c="--pulse-learn">Learning</Legend>
+      </div>
     </div>
+  );
+}
+
+function Legend({ c, children }: { c: string; children: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: `var(${c})` }} />
+      {children}
+    </span>
   );
 }
