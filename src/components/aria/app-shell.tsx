@@ -1,6 +1,8 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowLeft,
+  BookOpenText,
   Bell,
   ChevronDown,
   ChevronRight,
@@ -16,6 +18,7 @@ import {
 import { useApp } from "@/lib/app-state";
 import { AriaMark } from "@/components/aria/logo";
 import { Tip } from "@/components/aria/tip";
+import { consumeMenuNav, markMenuNav } from "@/lib/nav-origin";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   APPROVALS,
@@ -60,14 +63,49 @@ function isInWorkspace(workspace: WorkspaceId, teammateId: string) {
     teammateId,
   );
 }
+const DEMO_GUIDE_URL = "https://claude.ai/artifact/MproBReyzRdJWcHmeJ7Zpf";
+/** Screens that have had their design pass; every other screen shows an Under review tag. */
+const REVISED = [
+  "/control-centre",
+  "/agents",
+  "/agents/core/cognitive-core",
+  "/agents/core/motivation-engine",
+  "/agents/core/knowledge-fabric",
+];
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [backTo, setBackTo] = useState<{ path: string; label: string } | null>(null);
+  const prevPath = useRef<string | null>(null);
+  const [settingsPanel, setSettingsPanel] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions } =
     useApp();
   const navigate = useNavigate();
+  const router = useRouter();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    const fromMenu = consumeMenuNav();
+    setSettingsPanel(false);
+    const prev = prevPath.current;
+    prevPath.current = path;
+    if (!prev || prev === path) return;
+    if (fromMenu || !path.startsWith("/control-centre")) {
+      setBackTo(null);
+      return;
+    }
+    const all = Object.values(EXPERIENCES).flatMap((e) => e.groups.flatMap((g) => g.items));
+    const label =
+      all.find((it) => it.to === prev)?.label ??
+      (prev.startsWith("/agents/core/")
+        ? ENGINES.find((e) => prev.endsWith(e.slug))?.name
+        : prev.startsWith("/agents/")
+          ? TEAMMATES.find((t) => prev.endsWith(t.id))?.name
+          : undefined) ??
+      "previous page";
+    setBackTo({ path: prev, label });
+  }, [path]);
   const experience: ExperienceId = experienceForPath(path);
   const exp = EXPERIENCES[experience];
   const homes = Object.values(EXPERIENCES).map((e) => e.home);
@@ -131,6 +169,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const r = ROLES[role];
   const settingsOn = path.startsWith("/control-centre/settings");
+  // Settings has no section menu of its own, so the panel folds away there unless reopened.
+  const panelHidden = settingsOn ? !settingsPanel : collapsed;
   const current = exp.groups.flatMap((g) => g.items).find((it) => active(it.to));
   const ws = SAMPLE_WORKSPACES.find((w) => w.id === workspace);
   const chromeField =
@@ -145,7 +185,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Tip key={`${it.label}-${it.to}`} label={it.label} desc={it.purpose}>
         <Link
           to={it.to as "/"}
-          onClick={() => closeMobile && setMobileNav(false)}
+          onClick={() => {
+            markMenuNav();
+            if (closeMobile) setMobileNav(false);
+          }}
           aria-current={on ? "page" : undefined}
           className={cn(
             "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
@@ -182,6 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           to="/control-centre"
           aria-label="ARIA XAI home"
+          onClick={markMenuNav}
           className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
         >
           <AriaMark className="h-8 w-8" />
@@ -194,7 +238,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Tip key={id} label={e.label} desc={e.blurb}>
             <Link
               to={e.home as "/"}
-              onClick={() => mobile && setMobileNav(false)}
+              onClick={() => {
+                markMenuNav();
+                if (mobile) setMobileNav(false);
+              }}
               aria-current={on ? "page" : undefined}
               className={cn(
                 "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
@@ -212,7 +259,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Tip label="Settings" desc="Platform preferences">
         <Link
           to={"/control-centre/settings" as "/"}
-          onClick={() => mobile && setMobileNav(false)}
+          onClick={() => {
+            markMenuNav();
+            if (mobile) setMobileNav(false);
+          }}
           aria-current={settingsOn ? "page" : undefined}
           className={cn(
             "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
@@ -255,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       className={cn(
         "flex w-[280px] shrink-0 flex-col border-r border-shell-line bg-shell text-shell-foreground",
         !mobile && "sticky top-0 hidden h-screen md:flex",
-        !mobile && collapsed && "md:hidden",
+        !mobile && panelHidden && "md:hidden",
         mobile && "h-full",
       )}
     >
@@ -327,15 +377,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <Tip
               side="bottom"
-              label={collapsed ? "Show section menu" : "Hide section menu"}
+              label={panelHidden ? "Show section menu" : "Hide section menu"}
               desc="More room for the page; the icon rail stays"
             >
               <button
                 className={cn(chromeBtn, "hidden md:grid")}
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label={collapsed ? "Show section menu" : "Hide section menu"}
+                onClick={() => (settingsOn ? setSettingsPanel((o) => !o) : setCollapsed((c) => !c))}
+                aria-label={panelHidden ? "Show section menu" : "Hide section menu"}
               >
-                {collapsed ? (
+                {panelHidden ? (
                   <PanelLeftOpen className="h-4 w-4" />
                 ) : (
                   <PanelLeftClose className="h-4 w-4" />
@@ -455,6 +505,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </PopoverContent>
               </Popover>
+              <Tip
+                side="bottom"
+                label="Demo guide"
+                desc="Annotated walkthrough of every screen. Opens in a new tab."
+              >
+                <a
+                  href={DEMO_GUIDE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hidden h-10 items-center gap-2 rounded-lg border border-shell-line px-3 text-sm text-shell-foreground transition-colors hover:bg-shell-active sm:inline-flex"
+                >
+                  <BookOpenText className="h-4 w-4 text-primary" />
+                  Demo guide
+                </a>
+              </Tip>
               <DropdownMenu>
                 <Tip
                   side="bottom"
@@ -494,7 +559,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenu>
             </div>
           </header>
-          <main className="min-w-0 flex-1">{children}</main>
+          <main className="min-w-0 flex-1">
+            {!REVISED.includes(path.replace(/\/$/, "") || "/") && (
+              <div className="px-8 pt-5">
+                <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                  Under review · this screen has not been redesigned yet
+                </span>
+              </div>
+            )}
+            {children}
+          </main>
+          {backTo && (
+            <button
+              onClick={() => router.history.back()}
+              className="fixed bottom-6 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#0b1726] px-4 py-2.5 text-sm font-medium text-white shadow-xl ring-1 ring-white/10 transition hover:bg-[#13233a] md:left-auto md:right-8 md:translate-x-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to {backTo.label}
+            </button>
+          )}
         </div>
         <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
           <Command>
@@ -507,6 +591,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   value={`${item.label} ${item.detail} ${item.keywords}`}
                   onSelect={() => {
                     setSearchOpen(false);
+                    markMenuNav();
                     void navigate({ to: item.to as "/" });
                   }}
                 >

@@ -52,16 +52,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<Approval[]>([]);
   const [decisions, setDecisions] = useState<Record<string, ApprovalStatus>>({});
   useEffect(() => {
-    const t = localStorage.getItem("aria-theme");
-    if (t === "dark" || t === "light") setTheme(t);
     const w = localStorage.getItem("aria-workspace");
     if (w === "all" || w === "rcm" || w === "telecom") setWorkspace(w);
     const r = localStorage.getItem("aria-role");
     if (r && (ROLE_KEYS as string[]).includes(r)) setRole(r as Role);
   }, []);
   useEffect(() => {
+    // Light on every load; the toggle switches for the session only.
     document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("aria-theme", theme);
   }, [theme]);
   useEffect(() => localStorage.setItem("aria-role", role), [role]);
   useEffect(() => localStorage.setItem("aria-workspace", workspace), [workspace]);
