@@ -386,7 +386,7 @@ function DecisionCard({
   const go = (s: ApprovalStatus) => onDecide(s, note.trim(), canOverride && override);
 
   return (
-    <section className="card-shadow sticky top-20 z-10 overflow-hidden rounded-xl border bg-card">
+    <section className="card-shadow overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
