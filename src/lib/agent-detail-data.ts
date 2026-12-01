@@ -147,3 +147,27 @@ export function profileFor(id: string, name: string, version: string, ws: "rcm" 
   if (PERSONA[id]) p.persona = PERSONA[id];
   return p;
 }
+
+// More sample decisions for search: variations on Eva's four written-out traces.
+const PAYERS = ["Calloway", "Northfield", "Brightline"];
+const SERVICES = ["Office visit", "MRI", "Lab panel", "Physio", "CT scan", "Ultrasound", "Follow-up", "X-ray"];
+const TIMES = ["Yesterday 15:20", "Yesterday 14:02", "Yesterday 11:37", "Yesterday 10:15", "Nov 29 17:44", "Nov 29 16:10", "Nov 29 13:25", "Nov 29 09:58", "Nov 28 16:31", "Nov 28 14:12", "Nov 28 10:05", "Nov 27 17:50", "Nov 27 15:22", "Nov 27 11:48", "Nov 26 16:03", "Nov 26 09:30"];
+{
+  const base = PROFILES["eva"]!.decisions.slice();
+  TIMES.forEach((at, i) => {
+    const tpl = base[i % base.length]!;
+    const payer = PAYERS[i % PAYERS.length]!;
+    const svc = SERVICES[(i * 3) % SERVICES.length]!;
+    const visit = `V-${88090 - i * 7}`;
+    const day = `Dec ${(i % 9) + 1}`;
+    const swap = (t: string) => t.replace(/Calloway|Northfield/g, payer).replace(/MRI 70553|office visit|lab panel|physiotherapy/gi, svc.toLowerCase());
+    PROFILES["eva"]!.decisions.push({
+      id: `EV-${552190 - i * 13}`,
+      at,
+      subject: `Visit ${visit} · ${payer} · ${svc} on ${day}`,
+      outcome: tpl.outcome,
+      confidence: tpl.confidence,
+      steps: tpl.steps.map((s) => ({ ...s, detail: swap(s.detail), title: swap(s.title) })),
+    });
+  });
+}

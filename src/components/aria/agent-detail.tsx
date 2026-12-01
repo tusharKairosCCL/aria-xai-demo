@@ -10,6 +10,7 @@ import {
   Link2,
   MessageCircle,
   Scale,
+  Search,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -144,7 +145,13 @@ const STEP: Record<StepKind, { icon: LucideIcon; label: string }> = {
 
 export function DecisionTrace({ agent, decisions }: { agent: Teammate; decisions: AgentDecision[] }) {
   const [filter, setFilter] = useState<"all" | AgentDecision["outcome"]>("all");
-  const list = decisions.filter((d) => filter === "all" || d.outcome === filter);
+  const [q, setQ] = useState("");
+  const list = decisions.filter((d) => {
+    if (filter !== "all" && d.outcome !== filter) return false;
+    if (!q) return true;
+    const hay = `${d.id} ${d.subject} ${d.at} ${d.steps.map((st) => `${st.title} ${st.detail} ${st.ref ?? ""}`).join(" ")}`.toLowerCase();
+    return hay.includes(q.toLowerCase());
+  });
   const [sel, setSel] = useState(decisions[0]?.id);
   const d = list.find((x) => x.id === sel) ?? list[0];
   return (
@@ -171,7 +178,21 @@ export function DecisionTrace({ agent, decisions }: { agent: Teammate; decisions
         </p>
       ) : (
         <div>
-          <ul className="grid divide-x border-b sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
+            <label className="flex w-full max-w-md items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm">
+              <Search className="h-4 w-4 text-muted-foreground" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search by visit, payer, service, rule or decision ID"
+                className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+              />
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {list.length} of {decisions.length} sample decisions · {agent.sample.decisions.toLocaleString("en-US")} in the last 7 days
+            </span>
+          </div>
+          <ul className="grid max-h-[232px] divide-x overflow-y-auto border-b sm:grid-cols-2 xl:grid-cols-4 [&>li]:border-b">
             {list.map((x) => (
               <li key={x.id}>
                 <button onClick={() => setSel(x.id)} className={cn("relative block h-full w-full px-4 py-2.5 text-left hover:bg-muted/40", d?.id === x.id && "bg-muted/60")}>
