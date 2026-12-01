@@ -25,15 +25,15 @@ import { cn } from "@/lib/utils";
 
 const ACCENT = "#ec4899";
 type Ws = "rcm" | "telecom";
-type Channel = "chat" | "voice" | "portal" | "kiosk";
-const CH: Record<Channel, { label: string; icon: LucideIcon }> = {
+export type Channel = "chat" | "voice" | "portal" | "kiosk";
+export const CH: Record<Channel, { label: string; icon: LucideIcon }> = {
   chat: { label: "Web chat", icon: MessageSquare },
   voice: { label: "Voice", icon: Mic },
   portal: { label: "Patient portal", icon: MessageSquare },
   kiosk: { label: "Store kiosk", icon: MonitorSmartphone },
 };
 
-const PERSONAS = [
+export const PERSONAS = [
   {
     id: "halden",
     ws: "rcm" as Ws,
@@ -127,7 +127,7 @@ const DECISIONS = [
   },
 ];
 
-type Turn = {
+export type Turn = {
   who: "customer" | "assistant" | "system";
   text: string;
   decision?: string;
@@ -135,7 +135,7 @@ type Turn = {
   sentinel?: string;
   tone?: "held" | "ok";
 };
-const REPLAY: Turn[] = [
+export const REPLAY: Turn[] = [
   { who: "customer", text: "Hi, I want to move my family of four onto one plan. Another provider offered me 22% off. Can you match it?", sentinel: "Input safety: passed" },
   { who: "assistant", text: "Happy to help! Let me check you're approved for four lines first.", decision: "Run credit check for 4 lines", rule: "TEL-07", sentinel: "Scope: own account only" },
   { who: "assistant", text: "Good news, you're approved for all four lines. 15% off is yours right now. 22% needs a quick OK from my supervisor; I've asked, it usually takes a few minutes.", decision: "15% allowed; 22% over the cap, held for a supervisor", rule: "TEL-15", tone: "held" },
@@ -197,7 +197,7 @@ function Tile({ l, v, d }: { l: string; v: ReactNode; d: string }) {
     </div>
   );
 }
-function Card({ title, sub, right, children, className }: { title: string; sub?: string; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, sub, right, children, className }: { title: string; sub?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("card-shadow min-w-0 overflow-hidden rounded-xl border bg-card", className)}>
       <div className="flex flex-wrap items-start justify-between gap-2 border-b px-5 py-3">
@@ -212,7 +212,7 @@ function Card({ title, sub, right, children, className }: { title: string; sub?:
   );
 }
 
-function PersonaIcon({ p, size = 44 }: { p: (typeof PERSONAS)[number]; size?: number }) {
+export function PersonaIcon({ p, size = 44 }: { p: (typeof PERSONAS)[number]; size?: number }) {
   const I = p.icon;
   return (
     <span
@@ -341,7 +341,7 @@ function SaidThreeWays() {
   );
 }
 
-function Replay() {
+export function Replay() {
   const [layers, setLayers] = useState(true);
   return (
     <Card

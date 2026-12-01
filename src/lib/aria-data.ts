@@ -454,7 +454,13 @@ export const RECENT_CHANGES = [
 ];
 
 export type ApprovalKind =
-  "Rule change" | "Learned procedure" | "Learned fact" | "Policy change" | "Autonomy change";
+  | "Rule change"
+  | "Learned procedure"
+  | "Learned fact"
+  | "Policy change"
+  | "Autonomy change"
+  | "Persona script"
+  | "Knowledge source";
 export type ApprovalStatus =
   "Awaiting review" | "Changes requested" | "Approved" | "Approved for canary" | "Rejected";
 export type Approval = {
