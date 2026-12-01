@@ -14,7 +14,7 @@ import {
 import type { Teammate } from "@/lib/aria-data";
 import { cn } from "@/lib/utils";
 
-/** One icon and colour per agent, so each is recognisable at a glance in both themes. */
+/** One icon and color per agent, so each is recognizable at a glance in both themes. */
 const MARKS: Record<string, { icon: LucideIcon; tone: string }> = {
   eva: {
     icon: BadgeCheck,

@@ -1,6 +1,6 @@
 // Navigation for the two experiences of the Aria UI (direction agreed 30 Nov 2026).
-// Control Centre is the default home. Agent Space is for watching live agents and the six
-// Aria Core subsystems. Agents are built outside this UI; Operate is a separate app.
+// Control Center is the default home. Agent Space is for watching live agents and the six
+// Aria Synapse subsystems. Agents are built outside this UI; Operate is a separate app.
 import {
   Activity,
   BarChart3,
@@ -34,9 +34,9 @@ export type NavItem = {
   purpose: string;
   /** What the section will hold, shown on its placeholder page until it is designed. */
   planned?: string[];
-  /** Aria Core subsystem number, shown beside the label. */
+  /** Aria Synapse subsystem number, shown beside the label. */
   num?: string;
-  /** Aria Core subsystem colour: menu icon, active marker and page header. */
+  /** Aria Synapse subsystem color: menu icon, active marker and page header. */
   color?: string;
   /** Reached from the icon rail, so left out of the section panel. */
   railOnly?: boolean;
@@ -49,7 +49,7 @@ export const EXPERIENCES: Record<
   { label: string; home: string; blurb: string; icon: LucideIcon; groups: NavGroup[] }
 > = {
   control: {
-    label: "Control Centre",
+    label: "Control Center",
     home: "/control-centre",
     blurb: "Govern, review and release",
     icon: ShieldCheck,
@@ -151,11 +151,11 @@ export const EXPERIENCES: Record<
           },
           {
             to: "/control-centre/organisation",
-            label: "Organisation & Workspaces",
+            label: "Organization & Workspaces",
             icon: Building2,
-            purpose: "Client organisations, their workspaces and the bundles they run.",
+            purpose: "Client organizations, their workspaces and the bundles they run.",
             planned: [
-              "Organisation profile and sign-in",
+              "Organization profile and sign-in",
               "Workspaces per vertical (Healthcare RCM, Telecom)",
               "Domain bundle in use by each workspace",
             ],
@@ -216,7 +216,7 @@ export const EXPERIENCES: Record<
         ],
       },
       {
-        label: "Aria Core",
+        label: "Aria Synapse",
         items: [
           {
             to: "/agents/core/cognitive-core",
@@ -276,7 +276,7 @@ export function experienceForPath(path: string): ExperienceId {
   return path.startsWith("/agents") ? "agents" : "control";
 }
 
-/** Placeholder sections of Control Centre, by the last part of their path. */
+/** Placeholder sections of Control Center, by the last part of their path. */
 export function findControlSection(section: string): NavItem | undefined {
   return EXPERIENCES.control.groups
     .flatMap((g) => g.items)

@@ -12,8 +12,8 @@ import { GovernanceSentinelView } from "@/components/aria/governance-sentinel";
 import { AnthropomorphicInterfaceView } from "@/components/aria/anthropomorphic-interface";
 import { AnthropomorphicPage } from "@/components/aria/persona-workbench";
 
-// Read-only views of the six Aria Core subsystems. All figures and entries are sample data.
-// Changes happen elsewhere: rules and policies in Control Centre, everything through Approvals.
+// Read-only views of the six Aria Synapse subsystems. All figures and entries are sample data.
+// Changes happen elsewhere: rules and policies in Control Center, everything through Approvals.
 
 type Row = { name: string; detail: string; scope: string; status: string };
 type Content = {
@@ -93,14 +93,14 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Centre › Rules", to: "/control-centre/rules" },
+    changeIn: { label: "Control Center › Rules", to: "/control-centre/rules" },
   },
   "motivation-engine": {
     purpose:
       "Discover the happy path from event logs and learn why experts decide the way they do. What it learns is proposed, never applied on its own.",
     stats: [
       ["Processes discovered", "3"],
-      ["Cases analysed", "18,600"],
+      ["Cases analyzed", "18,600"],
       ["Patterns proposed", "5"],
       ["Waiting in Approvals", "1"],
     ],
@@ -152,7 +152,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Centre › Approvals", to: "/control-centre/approvals" },
+    changeIn: { label: "Control Center › Approvals", to: "/control-centre/approvals" },
   },
   "knowledge-fabric": {
     purpose:
@@ -192,7 +192,7 @@ const CONTENT: Record<string, Content> = {
             status: "Sandbox",
           },
           {
-            name: "Velora tariff catalogue",
+            name: "Velora tariff catalog",
             detail: "Plans, bundles, promotions",
             scope: "Telecom",
             status: "Fresh",
@@ -229,7 +229,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Centre › Integrations & MCP", to: "/control-centre/integrations" },
+    changeIn: { label: "Control Center › Integrations & MCP", to: "/control-centre/integrations" },
   },
   "swarm-orchestrator": {
     purpose:
@@ -397,7 +397,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Centre › Governance Sentinel", to: "/control-centre/sentinel" },
+    changeIn: { label: "Control Center › Governance Sentinel", to: "/control-centre/sentinel" },
   },
 };
 
@@ -426,7 +426,7 @@ export const Route = createFileRoute("/agents/core/$engine")({
   },
   head: ({ loaderData }) => {
     const e = ENGINES.find((x) => x.slug === loaderData?.slug);
-    return seo(e?.name ?? "Aria Core", e ? `${e.name} · ${e.short}` : "Aria Core subsystem");
+    return seo(e?.name ?? "Aria Synapse", e ? `${e.name} · ${e.short}` : "Aria Synapse subsystem");
   },
   component: EnginePage,
 });
@@ -443,7 +443,7 @@ function EnginePage() {
   return (
     <div key={slug}>
       <PageHeader
-        eyebrow={`Agent Space · Aria Core ${num ?? ""}`}
+        eyebrow={`Agent Space · Aria Synapse ${num ?? ""}`}
         accent={item?.color}
         leading={
           Icon && item?.color ? (
@@ -535,7 +535,7 @@ function EnginePage() {
               </TabsContent>
             ))}
             <TabsContent value="versions">
-              <Panel title="Version per Aria Core bundle">
+              <Panel title="Version per Aria Synapse bundle">
                 <div className="grid gap-3 md:grid-cols-3">
                   {BUNDLES.map((b) => (
                     <div key={b.id} className="rounded-md border p-3">

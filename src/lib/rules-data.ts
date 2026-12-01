@@ -331,7 +331,7 @@ require:
 on_fail:
   action: offer_alternatives
 source:
-  doc: "Velora product catalogue, Nov 2026"
+  doc: "Velora product catalog, Nov 2026"
 owner: Jessica Moore
 approved_by: Linda Tran`,
     latest: {

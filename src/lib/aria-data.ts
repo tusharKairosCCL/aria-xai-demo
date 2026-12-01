@@ -1,7 +1,7 @@
-// SAMPLE DATA — illustrative only. No real integrations, deployments, organisations or people.
+// SAMPLE DATA — illustrative only. No real integrations, deployments, organizations or people.
 // Sample story: Halden Health System (Healthcare RCM) and Velora Mobile (Telecom), both fictional.
 // "builder" is the Kairos solution engineer: builds agents outside this UI, proposes rule changes.
-// "superadmin" is the Kairos platform owner: full access across all organisations, and may
+// "superadmin" is the Kairos platform owner: full access across all organizations, and may
 // override separation of duties (every override is logged in the Audit Ledger).
 export type Role = "superadmin" | "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
 export type WorkspaceId = "all" | "rcm" | "telecom";
@@ -36,7 +36,7 @@ export const ROLES: Record<
     label: "Super Admin",
     person: "Nadia Shah",
     initials: "NS",
-    blurb: "Kairos platform owner: full access across all organisations; overrides are logged",
+    blurb: "Kairos platform owner: full access across all organizations; overrides are logged",
   },
   supervisor: {
     label: "Agent Supervisor",
@@ -381,7 +381,7 @@ export type EngineSlug = (typeof ENGINES)[number]["slug"];
 export const BUNDLES = [
   {
     id: "aria-2026.11",
-    name: "Aria Core Bundle 2026.11",
+    name: "Aria Synapse Bundle 2026.11",
     status: "Active",
     pinned: {
       "Cognitive Core": "4.2.1",
@@ -394,7 +394,7 @@ export const BUNDLES = [
   },
   {
     id: "aria-2026.10",
-    name: "Aria Core Bundle 2026.10",
+    name: "Aria Synapse Bundle 2026.10",
     status: "Supported",
     pinned: {
       "Cognitive Core": "4.1.0",
@@ -407,7 +407,7 @@ export const BUNDLES = [
   },
   {
     id: "aria-2026.12-rc",
-    name: "Aria Core Bundle 2026.12 RC",
+    name: "Aria Synapse Bundle 2026.12 RC",
     status: "Preview",
     pinned: {
       "Cognitive Core": "4.3.0-rc",

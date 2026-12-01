@@ -1,6 +1,6 @@
 # aria-build-studio
 
-ARIA XAI platform UI: a clickable demo for sales and investors, wired to a real backend later. React + TanStack Start + Vite + Tailwind/shadcn, seeded sample data in `src/lib/aria-data.ts`.
+Aria platform UI: a clickable demo for sales and investors, wired to a real backend later. React + TanStack Start + Vite + Tailwind/shadcn, seeded sample data in `src/lib/aria-data.ts`.
 
 - Repository: Tushar's own repo under `tusharKairosCCL` (remote `origin`, to be created). Started from `AalapHarathi/aria-build-studio` (remote `upstream`, Lovable-connected): never push to `upstream`. `AGENTS.md` (Lovable rules) and `ARIA_XAI_CODEX_HANDOFF.md` describe the original Build Studio version.
 - Design decisions: Kairos project doc `claude/aria-ui-decisions.md` and `docs/aria/` in Kairos Worx.

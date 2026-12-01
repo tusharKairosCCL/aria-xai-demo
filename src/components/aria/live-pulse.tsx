@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { ENGINES, type EngineSlug } from "@/lib/aria-data";
 
 /**
- * Simulated view of decisions flowing through Aria Core, left to right.
+ * Simulated view of decisions flowing through Aria Synapse, left to right.
  * Volumes and outcome mix come from the sample figures passed in; nothing here is live data.
  */
 
@@ -267,7 +267,7 @@ export function LivePulse({
           continue;
         }
         const seg = d.segs[idx]!;
-        // Colour shows the outcome once the dot leaves the Sentinel gate.
+        // Color shows the outcome once the dot leaves the Sentinel gate.
         const leaving = d.kind !== "learn" && idx === d.segs.length - 1;
         const col =
           d.kind === "learn"

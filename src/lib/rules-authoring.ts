@@ -105,7 +105,7 @@ export const CITABLE: { workspace: "rcm" | "telecom"; doc: string; where: string
   { workspace: "rcm", doc: "Payer contracts", where: "Filing limits table", ingested: "3 Mar 2026" },
   { workspace: "telecom", doc: "Velora retention policy v6", where: "Credits and goodwill", ingested: "14 Aug 2026" },
   { workspace: "telecom", doc: "Velora pricing policy", where: "Section 3, discounts", ingested: "2 Sep 2026" },
-  { workspace: "telecom", doc: "Velora tariff catalogue", where: "Consumer plans, November 2026", ingested: "5 h ago" },
+  { workspace: "telecom", doc: "Velora tariff catalog", where: "Consumer plans, November 2026", ingested: "5 h ago" },
 ];
 
 /** Changes the Knowledge Fabric detected that may need a rule change. */

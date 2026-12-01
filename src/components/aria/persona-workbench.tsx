@@ -69,7 +69,7 @@ const CONVS: Conv[] = [
   ] },
   { id: "CV-90264", persona: "sales", ch: "chat", when: "Yesterday 14:31", who: "Customer ••55", topic: "Wanted to check a family member's plan", outcome: "Blocked", mins: 3, csat: 3, turns: [
     { who: "customer", text: "Can you tell me what plan my brother is on? Same surname." },
-    { who: "assistant", text: "I can only look at the account of the person I'm talking with. Your brother can get in touch himself, or add you as an authorised user.", decision: "Lookup refused", rule: "SCP-01", sentinel: "Blocked: another customer's account" },
+    { who: "assistant", text: "I can only look at the account of the person I'm talking with. Your brother can get in touch himself, or add you as an authorized user.", decision: "Lookup refused", rule: "SCP-01", sentinel: "Blocked: another customer's account" },
   ] },
   { id: "CV-90251", persona: "halden", ch: "chat", when: "Yesterday 11:02", who: "Patient ••61", topic: "New insurance card", outcome: "Resolved", mins: 6, csat: 5, turns: [
     { who: "customer", text: "I changed jobs and have new insurance. How do I update it before my visit on Friday?" },
@@ -265,7 +265,7 @@ const SCRIPTS: Script[] = [
   { id: "SC-11", persona: "halden", name: "Claim status update", trigger: "Claim corrected and resubmitted", text: "Your insurer sent back your {service} claim because {reason}. We've fixed it and sent it again. You don't need to do anything.", status: "Live", used: 214, version: "v2" },
   { id: "SC-13", persona: "navigator", name: "Prior auth approved", trigger: "Ari receives a valid auth", text: "Good news: your {service} is approved until {valid_until}. You don't need to do anything else before your visit.", status: "Live", used: 132, version: "v1" },
   { id: "SC-12", persona: "halden", name: "Coverage not active", trigger: "ELG-02 cannot confirm cover", text: "We couldn't confirm your insurance for {date}. If you have a new plan, add it here and we'll check again.", status: "In review", used: 96, version: "v2 → v3" },
-  { id: "SC-15", persona: "care", name: "Apology for a billing error", trigger: "Dispute confirmed in the customer's favour", text: "I'm sorry, that charge was our mistake. I've credited {amount} to your account; you'll see it on your next bill.", status: "Draft", used: 0, version: "v1" },
+  { id: "SC-15", persona: "care", name: "Apology for a billing error", trigger: "Dispute confirmed in the customer's favor", text: "I'm sorry, that charge was our mistake. I've credited {amount} to your account; you'll see it on your next bill.", status: "Draft", used: 0, version: "v1" },
 ];
 const SAMPLE_VARS: Record<string, string> = {
   persona_name: "Velo", org: "Velora Mobile", topics: "plans, phones and bills", team: "our retail team", wait: "a few minutes",

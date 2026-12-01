@@ -198,7 +198,7 @@ function RuleDetail({ r }: { r: Rule }) {
           <span className="text-xs text-muted-foreground">
             Read-only · change it in{" "}
             <Link to={"/control-centre/rules" as "/"} className="text-primary hover:underline">
-              Control Centre › Rules
+              Control Center › Rules
             </Link>
           </span>
         </div>
@@ -377,7 +377,7 @@ export function DiffLine({ n, t, s }: { n: number; t: " " | "+" | "-"; s: string
   );
 }
 
-/** Minimal YAML colouring: keys, strings, numbers and booleans, comments. */
+/** Minimal YAML coloring: keys, strings, numbers and booleans, comments. */
 function tokenize(line: string): ReactNode[] {
   const out: ReactNode[] = [];
   let body = line;

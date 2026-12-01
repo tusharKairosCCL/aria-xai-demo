@@ -10,7 +10,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 // GitHub Pages build (`bun run build:pages`): a static single-page app served from
-// https://<user>.github.io/<repo>/. BASE_PATH is the repo path, e.g. "/aria-xai/".
+// https://<user>.github.io/<repo>/. BASE_PATH is the repo path, e.g. "/aria-demo/".
 const pages = process.env["GITHUB_PAGES"] === "1";
 const base = pages ? (process.env["BASE_PATH"] ?? "/") : "/";
 

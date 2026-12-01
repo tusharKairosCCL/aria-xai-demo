@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       })),
       ...ENGINES.map((x) => ({
         label: x.name,
-        detail: `Aria Core · ${x.short}`,
+        detail: `Aria Synapse · ${x.short}`,
         to: `/agents/core/${x.slug}`,
         keywords: `${x.name} ${x.short}`,
       })),
@@ -254,10 +254,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         mobile && "h-full",
       )}
     >
-      <Tip label="ARIA XAI" desc="Back to the Control Centre Overview">
+      <Tip label="ARIA" desc="Back to the Control Center Overview">
         <Link
           to="/control-centre"
-          aria-label="ARIA XAI home"
+          aria-label="Aria home"
           onClick={markMenuNav}
           className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
         >
@@ -345,7 +345,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex h-16 items-center gap-2 border-b border-white/5 px-4">
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
-            ARIA XAI
+            ARIA
           </div>
           <div className="truncate text-[19px] font-semibold">{exp.label}</div>
         </div>

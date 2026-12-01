@@ -71,8 +71,8 @@ export function MotivationEngineView() {
         <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {[
             { n: expertDecisions, l: "Expert decisions", s: "on escalations · 7 days" },
-            { n: cases, l: "Cases analysed", s: "process logs · 90 days" },
-            { n: patterns.length, l: "Patterns found", s: "consistent expert behaviour" },
+            { n: cases, l: "Cases analyzed", s: "process logs · 90 days" },
+            { n: patterns.length, l: "Patterns found", s: "consistent expert behavior" },
             { n: proposed, l: "Proposed", s: "evidence strong enough" },
             { n: approvals, l: "Approved by a person", s: "or waiting for one", lock: true },
             { n: inForce, l: "In force", s: "rules in Cognitive Core" },

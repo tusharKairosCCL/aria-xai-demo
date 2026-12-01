@@ -4,7 +4,7 @@ import { Bot, Building2, KeyRound, Plug, Users } from "lucide-react";
 import { SAMPLE_WORKSPACES, TEAMMATES, type WorkspaceId } from "@/lib/aria-data";
 import { cn } from "@/lib/utils";
 
-// Illustrative sample data for the organisation snapshot. Not drawn from any real system.
+// Illustrative sample data for the organization snapshot. Not drawn from any real system.
 type WsId = Exclude<WorkspaceId, "all">;
 const USERS: Record<WsId, { role: string; n: number }[]> = {
   rcm: [
@@ -37,7 +37,7 @@ const INTEGRATIONS: Record<WsId, { name: string; health: "ok" | "degraded" }[]> 
 };
 const SUPPORT_SESSIONS: Record<WsId, number> = { rcm: 0, telecom: 1 };
 const LAST_RELEASE: Record<WsId, string> = { rcm: "today 07:10", telecom: "24 Nov" };
-// Each bar is one hue in graded shades, so neighbouring segments separate by lightness:
+// Each bar is one hue in graded shades, so neighboring segments separate by lightness:
 // people in teal, agents in blue (darkest = furthest along the release path).
 // Integrations stay neutral so the one amber "degraded" segment stands out.
 const STAGE_TONE: Record<string, string> = {
@@ -71,7 +71,7 @@ export function OrgSnapshot({
         <Stat
           icon={<Building2 className="h-4 w-4" />}
           value={String(ids.length)}
-          label={ids.length === 1 ? "Organisation" : "Organisations"}
+          label={ids.length === 1 ? "Organization" : "Organizations"}
           sub={`${ids.length} workspace${ids.length === 1 ? "" : "s"}`}
         />
         <Stat

@@ -20,7 +20,7 @@ import { useApp } from "@/lib/app-state";
 import { TEAMMATES } from "@/lib/aria-data";
 import { cn } from "@/lib/utils";
 
-// Anthropomorphic Interface (Aria Core 05): the persona layer between agents and customers.
+// Anthropomorphic Interface (Aria Synapse 05): the persona layer between agents and customers.
 // It changes how a decision is said, never the decision. Sample data, consistent with
 // Active agents (B2C Sales 6,340, Billing Dispute 388) and Swarm Orchestrator (ORD-77102).
 
@@ -168,7 +168,7 @@ export const REPLAY: Turn[] = [
 
 const HANDOFF: [string, number, string][] = [
   ["Rule needs a person to approve", 262, "e.g. discounts above the cap"],
-  ["Customer asked for a person", 248, "Always honoured, at any point"],
+  ["Customer asked for a person", 248, "Always honored, at any point"],
   ["Frustration detected", 121, "Tone and repeated questions"],
   ["High risk or legal topic", 46, "Complaints, cancellations, disputes over $500"],
   ["Agent not confident", 33, "Below its confidence threshold"],
@@ -519,7 +519,7 @@ function Safety() {
   const items: [string, string][] = [
     ["Always says it's an AI", "Every channel opens with a disclosure; the kiosk avatar carries an \"AI assistant\" badge."],
     ["A person on request", "Saying \"person\" or \"agent\" at any point hands over, with the conversation attached."],
-    ["No cloned voices or faces", "Voices are licensed from consenting voice actors; avatars are stylised, never a real person."],
+    ["No cloned voices or faces", "Voices are licensed from consenting voice actors; avatars are stylized, never a real person."],
     ["Words never exceed the decision", "Each reply is checked against the agent's decision before it is sent."],
     ["Persona changes are approved", "Tone, voice or avatar changes go through Approvals and ship in a release."],
     ["Recordings kept 30 days", "Voice recordings and transcripts are masked for personal data and deleted after 30 days."],
@@ -538,7 +538,7 @@ function Safety() {
         ))}
       </ul>
       <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">
-        Read-only. Persona changes are proposed in Control Centre and decided in{" "}
+        Read-only. Persona changes are proposed in Control Center and decided in{" "}
         <Link to="/control-centre/approvals" search={{ reviewId: undefined }} className="text-primary hover:underline">
           Approvals
         </Link>

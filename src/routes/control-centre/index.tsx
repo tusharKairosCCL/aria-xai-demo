@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/control-centre/")({
-  head: () => seo("Control Centre", "Govern, review and release Aria agents."),
+  head: () => seo("Control Center", "Govern, review and release Aria agents."),
   component: ControlOverview,
 });
 
@@ -371,13 +371,13 @@ function ControlOverview() {
 
       <div className="hidden gap-6 md:grid xl:grid-cols-[2fr_1fr]">
         <Panel
-          title="Organisation snapshot"
+          title="Organization snapshot"
           action={
             <Link
               to={"/control-centre/organisation" as "/"}
               className="text-xs font-medium text-primary hover:underline"
             >
-              Organisation &amp; Workspaces →
+              Organization &amp; Workspaces →
             </Link>
           }
         >

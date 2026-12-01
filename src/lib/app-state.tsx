@@ -60,8 +60,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [ruleDrafts, setRuleDrafts] = useState<Record<string, RuleDraft>>({});
   const [nextId, setNextId] = useState(2150);
   useEffect(() => {
-    const w = localStorage.getItem("aria-workspace");
-    if (w === "all" || w === "rcm" || w === "telecom") setWorkspace(w);
+    // Every load opens on Healthcare RCM; ?ws=all or ?ws=telecom picks another (used for guide screenshots).
+    const w = new URLSearchParams(window.location.search).get("ws");
+    if (w === "all" || w === "telecom") setWorkspace(w);
     const r = localStorage.getItem("aria-role");
     if (r && (ROLE_KEYS as string[]).includes(r)) setRole(r as Role);
   }, []);
@@ -70,7 +71,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
   useEffect(() => localStorage.setItem("aria-role", role), [role]);
-  useEffect(() => localStorage.setItem("aria-workspace", workspace), [workspace]);
 
   const update = (id: string, patch: Partial<AgentState>) =>
     setAgents((a) => ({ ...a, [id]: { ...a[id]!, ...patch } }));

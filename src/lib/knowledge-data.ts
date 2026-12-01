@@ -76,7 +76,7 @@ export const SOURCES: Source[] = [
     agents: ["remy", "clara"],
   },
   {
-    name: "Velora tariff catalogue",
+    name: "Velora tariff catalog",
     workspace: "telecom",
     kind: "Document feed",
     health: "Healthy",
@@ -287,7 +287,7 @@ export const ENTITIES: Entity[] = [
         rel: "priced at",
         to: "$65 a month",
         prov: {
-          source: "Velora tariff catalogue",
+          source: "Velora tariff catalog",
           where: "Consumer plans, November 2026",
           ingested: "5 h ago",
           validFrom: "27 Nov 2026",
@@ -300,7 +300,7 @@ export const ENTITIES: Entity[] = [
         rel: "eligible if",
         to: "Credit check passed",
         prov: {
-          source: "Velora tariff catalogue",
+          source: "Velora tariff catalog",
           where: "Eligibility rules, plan code UP-65",
           ingested: "5 h ago",
           validFrom: "27 Nov 2026",
@@ -339,7 +339,7 @@ export const ENTITIES: Entity[] = [
         rel: "can add",
         to: "Device protection",
         prov: {
-          source: "Velora tariff catalogue",
+          source: "Velora tariff catalog",
           where: "Add-ons, plan code UP-65",
           ingested: "5 h ago",
           validFrom: "27 Nov 2026",
@@ -390,7 +390,7 @@ export const SOURCE_CHANGES: {
   {
     when: "27 Nov",
     workspace: "telecom",
-    source: "Velora tariff catalogue",
+    source: "Velora tariff catalog",
     what: "New plan Unlimited Plus, $65 a month",
     effect: "Added to TEL-11 eligible plans; no rule change needed",
     tone: "info",
@@ -432,7 +432,7 @@ export const MEMORY = [
 
 export const NEVER_STORED = [
   "Personal identifiers in learned facts",
-  "Anything shared between client organisations",
+  "Anything shared between client organizations",
   "Payment card or bank numbers",
   "Free-text clinical notes outside the open case",
 ];

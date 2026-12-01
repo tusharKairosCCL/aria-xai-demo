@@ -17,7 +17,7 @@ export function PageHeader({
   actions?: ReactNode;
   /** Shown before the title block, e.g. an agent portrait. */
   leading?: ReactNode;
-  /** Colour for the eyebrow, e.g. an Aria Core subsystem colour. */
+  /** Color for the eyebrow, e.g. an Aria Synapse subsystem color. */
   accent?: string | undefined;
 }) {
   return (

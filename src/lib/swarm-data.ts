@@ -70,7 +70,7 @@ export const NODES: Record<SwarmWs, SwarmNode[]> = {
     { id: "hc-billing", kind: "human", label: "Billing desk", sub: "People", x: 690, y: 360, queue: 8, detail: "Billing agents take disputes the teammate escalates." },
     { id: "oss", kind: "system", label: "Network OSS", sub: "Alarms", x: 910, y: 40, detail: "Network alarms and fault tickets." },
     { id: "tm-fault", kind: "agent", agent: "tm-fault", label: "Fault Triage", sub: "Teammate", x: 910, y: 170, notLive: "Approved, not live yet. NOC engineers triage faults today." },
-    { id: "noc", kind: "human", label: "NOC engineers", sub: "People", x: 910, y: 360, detail: "Network operations centre." },
+    { id: "noc", kind: "human", label: "NOC engineers", sub: "People", x: 910, y: 360, detail: "Network operations center." },
     { id: "close", kind: "system", label: "Resolved", sub: "Order placed or dispute closed", x: 475, y: 170, detail: "Orders and resolved disputes close here." },
   ],
 };

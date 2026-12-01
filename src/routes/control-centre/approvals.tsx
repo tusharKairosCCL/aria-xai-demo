@@ -151,7 +151,7 @@ function Approvals() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Centre"
+        eyebrow="Control Center"
         title="Approvals"
         desc="Every change to what agents do is decided here by a person, with the evidence in front of them. Nobody approves their own change; a Super Admin can override, and it is logged."
         actions={

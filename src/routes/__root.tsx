@@ -84,10 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ARIA XAI" },
+      { title: "ARIA" },
       { name: "description", content: "Govern, release and watch Aria agents" },
       { name: "author", content: "Kairos" },
-      { property: "og:title", content: "ARIA XAI" },
+      { property: "og:title", content: "ARIA" },
       { property: "og:description", content: "Govern, release and watch Aria agents" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
