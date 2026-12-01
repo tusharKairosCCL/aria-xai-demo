@@ -26,10 +26,10 @@ import { cn } from "@/lib/utils";
 // Conversations, scripts and knowledge for the persona layer. Sample data only.
 // New scripts and knowledge never go live from here: each becomes a request in Approvals.
 
-type PersonaId = "halden" | "sales" | "care";
+type PersonaId = "halden" | "navigator" | "sales" | "care";
 const P = (id: PersonaId) => PERSONAS.find((p) => p.id === id)!;
 const ACCENT = "#ec4899";
-const reviewerFor = (id: PersonaId) => (id === "halden" ? "Dr. Michael Grant" : "Linda Tran");
+const reviewerFor = (id: PersonaId) => (P(id).ws === "rcm" ? "Dr. Michael Grant" : "Linda Tran");
 
 /* ───────────── Conversations ───────────── */
 
@@ -53,6 +53,10 @@ const CONVS: Conv[] = [
     { who: "assistant", text: "Your insurer sent the claim back because a reference number was missing. We've added it and sent it again. You don't owe anything right now.", decision: "Claim CLM-48213 corrected and resubmitted", rule: "DEN-04", sentinel: "Scope: own claims only" },
     { who: "customer", text: "OK, thanks. Will you tell me when it's paid?" },
     { who: "assistant", text: "Yes, you'll get a message here when your insurer pays.", decision: "Subscribe patient to claim updates", tone: "ok" },
+  ] },
+  { id: "CV-90305", persona: "navigator", ch: "voice", when: "Today 09:02", who: "Caller ••26", topic: "Is my MRI approved yet?", outcome: "Resolved", mins: 3, csat: 5, turns: [
+    { who: "customer", text: "My MRI is next week. Has my insurance approved it yet?" },
+    { who: "assistant", text: "Yes, it's approved. The approval is valid until December 18, so you're all set for next week.", decision: "Auth on file, valid Nov 18 to Dec 18", rule: "auth_validity", sentinel: "Scope: own records only", tone: "ok" },
   ] },
   { id: "CV-90297", persona: "care", ch: "voice", when: "Today 08:41", who: "Caller ••77", topic: "Charged twice for roaming", outcome: "Handed to a person", mins: 11, csat: 4, turns: [
     { who: "customer", text: "I've been charged twice for the same roaming day and I want it refunded." },
@@ -259,12 +263,13 @@ const SCRIPTS: Script[] = [
   { id: "SC-04", persona: "sales", name: "Discount above the cap", trigger: "TEL-15 holds a discount for a supervisor", text: "Good news: {allowed}% off is yours right now! {asked}% needs a quick OK from my supervisor. I've asked, it usually takes {wait}.", status: "Live", used: 262, version: "v4" },
   { id: "SC-05", persona: "sales", name: "Credit check passed", trigger: "TEL-07 approves new lines", text: "You're approved for {lines} lines. Let's find the right plan.", status: "Live", used: 1810, version: "v1" },
   { id: "SC-11", persona: "halden", name: "Claim status update", trigger: "Claim corrected and resubmitted", text: "Your insurer sent back your {service} claim because {reason}. We've fixed it and sent it again. You don't need to do anything.", status: "Live", used: 214, version: "v2" },
+  { id: "SC-13", persona: "navigator", name: "Prior auth approved", trigger: "Ari receives a valid auth", text: "Good news: your {service} is approved until {valid_until}. You don't need to do anything else before your visit.", status: "Live", used: 132, version: "v1" },
   { id: "SC-12", persona: "halden", name: "Coverage not active", trigger: "ELG-02 cannot confirm cover", text: "We couldn't confirm your insurance for {date}. If you have a new plan, add it here and we'll check again.", status: "In review", used: 96, version: "v2 → v3" },
   { id: "SC-15", persona: "care", name: "Apology for a billing error", trigger: "Dispute confirmed in the customer's favour", text: "I'm sorry, that charge was our mistake. I've credited {amount} to your account; you'll see it on your next bill.", status: "Draft", used: 0, version: "v1" },
 ];
 const SAMPLE_VARS: Record<string, string> = {
   persona_name: "Velo", org: "Velora Mobile", topics: "plans, phones and bills", team: "our retail team", wait: "a few minutes",
-  allowed: "15", asked: "22", lines: "4", service: "MRI", reason: "a reference number was missing", date: "Friday 5 Dec", amount: "$18.40",
+  allowed: "15", valid_until: "December 18", asked: "22", lines: "4", service: "MRI", reason: "a reference number was missing", date: "Friday 5 Dec", amount: "$18.40",
 };
 const RISKY = ["guarantee", "always", "never charge", "free forever", "100%", "promise"];
 
@@ -566,6 +571,7 @@ const KNOW: Know[] = [
   { id: "KB-118", title: "Roaming charges and refunds", personas: ["care"], kind: "Web page", source: "velora.example/roaming", updated: "Aug 12", used: 64, status: "Live" },
   { id: "KB-201", title: "How to read your Explanation of Benefits", personas: ["halden"], kind: "Article", source: "Halden patient services", updated: "Oct 2", used: 310, status: "Live" },
   { id: "KB-203", title: "Updating your insurance card", personas: ["halden"], kind: "Article", source: "Halden patient services", updated: "Nov 12", used: 222, status: "Live" },
+  { id: "KB-208", title: "What prior authorization means for you", personas: ["navigator", "halden"], kind: "Article", source: "Halden patient services", updated: "Nov 20", used: 118, status: "Live" },
   { id: "KB-206", title: "Financial assistance policy", personas: ["halden"], kind: "Document", source: "Halden Health policy FA-3", updated: "Jul 1", used: 41, status: "Live" },
 ];
 const GAPS: { q: string; n: number; persona: PersonaId }[] = [

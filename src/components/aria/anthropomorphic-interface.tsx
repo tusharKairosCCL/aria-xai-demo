@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
   Bot,
+  Compass,
   Check,
   HeartPulse,
   LifeBuoy,
@@ -52,6 +53,23 @@ export const PERSONAS = [
     ],
   },
   {
+    id: "navigator",
+    ws: "rcm" as Ws,
+    name: "Halden care navigator",
+    icon: Compass,
+    color: "#0284c7",
+    tone: ["Warm", "Reassuring", "Step by step"],
+    voice: "Licensed synthetic voice",
+    fronts: ["ari", "victor"],
+    convs: 420,
+    handoff: 8,
+    csat: 4.5,
+    channels: [
+      { ch: "voice" as Channel, n: 260, resolved: 91, csat: 4.4 },
+      { ch: "portal" as Channel, n: 160, resolved: 94, csat: 4.6 },
+    ],
+  },
+  {
     id: "sales",
     ws: "telecom" as Ws,
     name: "Velora sales assistant",
@@ -97,6 +115,7 @@ const DECISIONS = [
     decision: "Offer 15% now. Request for 22% exceeds the cap; held for a supervisor (up to 25%).",
     said: {
       halden: "I can take 15% off straight away. A larger reduction needs a colleague to approve it, and I've asked them now.",
+      navigator: "Here's where things stand: 15% is approved now. For the rest, a colleague needs to review it; I've asked them and I'll let you know.",
       sales: "Good news: 15% off is yours right now! 22% needs a quick OK from my supervisor. I've asked, it usually takes a few minutes.",
       care: "I'm sorry I can't confirm 22% myself. I can apply 15% now, and I've asked my supervisor to review the rest for you.",
     },
@@ -109,6 +128,7 @@ const DECISIONS = [
     decision: "Claim CLM-48213 denied (CO-197). Auth number attached; resubmitted. No action needed from the patient.",
     said: {
       halden: "Your insurer sent back your MRI claim because a reference number was missing. We've added it and sent it again. You don't need to do anything.",
+      navigator: "Don't worry, this happens. Your insurer needed the approval number for your MRI. We've added it and resent the claim, and I'll update you when they reply.",
       sales: "Quick update: your claim bounced on a missing reference number. It's fixed and resubmitted, nothing needed from you!",
       care: "I'm sorry for the worry. Your insurer returned the claim over a missing reference number. We've corrected it and resent it; there's nothing you need to do.",
     },
@@ -121,6 +141,7 @@ const DECISIONS = [
     decision: "Coverage inactive on the visit date. Do not confirm the visit as covered; offer to update insurance.",
     said: {
       halden: "We couldn't confirm your insurance for that date. If you have a new plan, you can add it here and we'll check again.",
+      navigator: "Let's sort this out before your visit. We couldn't confirm your cover for that date. If your insurance changed, I can walk you through adding the new card.",
       sales: "Looks like that plan isn't active for your visit date. Got a new card? Add it and I'll re-check in seconds.",
       care: "I'm sorry, we couldn't confirm cover for that date. If your insurance has changed, add the new details and we'll check again straight away.",
     },
@@ -170,7 +191,7 @@ export function AnthropomorphicInterfaceView() {
         <Tile l="AI disclosure" v={<span className="inline-flex items-center gap-1.5 text-teal"><Check className="h-5 w-5" /> 100%</span>} d="Of channels tell customers it's an AI" />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {personas.map((p) => (
           <PersonaCard key={p.id} p={p} />
         ))}
@@ -288,7 +309,7 @@ function SaidThreeWays() {
   const t = TEAMMATES.find((x) => x.id === d.agent)!;
   return (
     <Card
-      title="Same decision, said three ways"
+      title="Same decision, in each persona's words"
       sub="The agent decides. The persona only chooses the words."
       right={
         <div className="flex flex-wrap gap-1.5">
@@ -316,11 +337,11 @@ function SaidThreeWays() {
           <p className="mt-2 font-mono text-[13.5px] leading-relaxed">{d.decision}</p>
         </div>
         <svg viewBox="0 0 300 26" className="mx-auto block h-7 w-full max-w-[880px]" preserveAspectRatio="none" aria-hidden>
-          {[50, 150, 250].map((x) => (
+          {[37.5, 112.5, 187.5, 262.5].map((x) => (
             <path key={x} d={`M150,0 C150,14 ${x},10 ${x},26`} fill="none" stroke={ACCENT} strokeOpacity=".5" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {PERSONAS.map((p) => (
             <div key={p.id} className="rounded-xl border p-4" style={{ borderColor: `color-mix(in oklab, ${p.color} 35%, var(--border))` }}>
               <div className="flex items-center gap-2">
