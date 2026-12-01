@@ -350,6 +350,89 @@ export const ENTITIES: Entity[] = [
       },
     ],
   },
+  {
+    id: "payer-medica",
+    type: "Payer",
+    name: "Medica",
+    workspace: "rcm",
+    relations: [
+      { rel: "requires prior auth for", to: "CPT 72148", prov: { source: "Medica provider manual", where: "Section 3.1", ingested: "2 Aug 2026", validFrom: "1 Aug 2026", confidence: 1, rules: ["PA-12"], agents: ["ari", "clara"] } },
+      { rel: "auth must match", to: "Rendering NPI", prov: { source: "Medica provider manual", where: "Section 3.4", ingested: "2 Aug 2026", validFrom: "1 Aug 2026", confidence: 1, rules: ["NPI-03"], agents: ["ari", "clara"] } },
+      { rel: "filing window", to: "120 days", prov: { source: "Medica payer contract", where: "Schedule B", ingested: "14 Jan 2026", validFrom: "1 Jan 2026", confidence: 1, rules: ["TF-01"], agents: ["clara"] } },
+      { rel: "accepts retro-auth within", to: "14 days", prov: { source: "Medica provider manual", where: "Section 3.6", ingested: "2 Aug 2026", validFrom: "1 Aug 2026", confidence: 0.9, rules: [], agents: ["victor"] } },
+      { rel: "offers", to: "168 health plans", prov: { source: "Payer portals", where: "Plan directory", ingested: "3 h ago", validFrom: "1 Nov 2026", confidence: 0.97, rules: ["ELG-02"], agents: ["eva"] } },
+    ],
+  },
+  {
+    id: "payer-northfield",
+    type: "Payer",
+    name: "Northfield",
+    workspace: "rcm",
+    relations: [
+      { rel: "requires prior auth for", to: "CPT 74177", prov: { source: "Northfield provider manual", where: "Imaging policy 7", ingested: "20 Sep 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["PA-12"], agents: ["ari", "clara"] } },
+      { rel: "does not accept", to: "Retro-auth", prov: { source: "Northfield provider manual", where: "Imaging policy 9", ingested: "20 Sep 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["DEN-04"], agents: ["victor"] } },
+      { rel: "filing window", to: "180 days", prov: { source: "Northfield payer contract", where: "Section 6", ingested: "5 Feb 2026", validFrom: "1 Jan 2026", confidence: 1, rules: ["TF-01"], agents: ["clara"] } },
+      { rel: "offers", to: "96 health plans", prov: { source: "Payer portals", where: "Plan directory", ingested: "3 h ago", validFrom: "1 Nov 2026", confidence: 0.97, rules: ["ELG-02"], agents: ["eva"] } },
+      { rel: "most common denial", to: "CO-50", prov: { source: "Clearinghouse remits (835)", where: "Last 90 days", ingested: "18 h ago", validFrom: "rolling", confidence: 0.88, rules: [], agents: ["victor"] } },
+    ],
+  },
+  {
+    id: "payer-brightline",
+    type: "Payer",
+    name: "Brightline",
+    workspace: "rcm",
+    relations: [
+      { rel: "requires prior auth for", to: "CPT 29881", prov: { source: "Brightline provider manual", where: "Surgery list", ingested: "11 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["PA-12"], agents: ["ari", "clara"] } },
+      { rel: "filing window", to: "365 days", prov: { source: "Brightline payer contract", where: "Section 4", ingested: "9 Mar 2026", validFrom: "1 Jan 2026", confidence: 1, rules: ["TF-01"], agents: ["clara"] } },
+      { rel: "accepts retro-auth within", to: "60 days", prov: { source: "Brightline provider manual", where: "Section 2.8", ingested: "11 Oct 2026", validFrom: "1 Oct 2026", confidence: 0.93, rules: [], agents: ["victor"] } },
+      { rel: "offers", to: "52 health plans", prov: { source: "Payer portals", where: "Plan directory", ingested: "3 h ago", validFrom: "1 Nov 2026", confidence: 0.97, rules: ["ELG-02"], agents: ["eva"] } },
+    ],
+  },
+  {
+    id: "cpt-70553",
+    type: "Procedure code",
+    name: "CPT 70553 · MRI brain",
+    workspace: "rcm",
+    relations: [
+      { rel: "needs prior auth at", to: "Calloway, Medica", prov: { source: "Payer provider manuals", where: "Calloway 4.2; Medica 3.1", ingested: "12 Jul 2026", validFrom: "1 Jul 2026", confidence: 1, rules: ["PA-12"], agents: ["ari"] } },
+      { rel: "supported by", to: "G43.909, R51.9", prov: { source: "CPT / ICD-10 code sets", where: "Coding guidelines", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["COD-05"], agents: ["cody"] } },
+      { rel: "billed with modifier", to: "26 or TC", prov: { source: "CPT / ICD-10 code sets", where: "Modifier rules", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: [], agents: ["cody", "clara"] } },
+      { rel: "most common denial", to: "CO-197", prov: { source: "Clearinghouse remits (835)", where: "Last 90 days", ingested: "18 h ago", validFrom: "rolling", confidence: 0.91, rules: ["DEN-04"], agents: ["victor"] } },
+    ],
+  },
+  {
+    id: "cpt-72158",
+    type: "Procedure code",
+    name: "CPT 72158 · MRI lumbar spine with and without contrast",
+    workspace: "rcm",
+    relations: [
+      { rel: "will need prior auth at", to: "Calloway", prov: { source: "Calloway bulletin 2026-31", where: "Page 2, imaging additions", ingested: "Today 09:12", validFrom: "15 Dec 2026", confidence: 0.98, rules: ["PA-12"], agents: ["ari"], pending: "AP-2041" } },
+      { rel: "supported by", to: "M54.5, M51.26", prov: { source: "CPT / ICD-10 code sets", where: "Coding guidelines", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["COD-05"], agents: ["cody"] } },
+      { rel: "billed with modifier", to: "26 or TC", prov: { source: "CPT / ICD-10 code sets", where: "Modifier rules", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: [], agents: ["cody", "clara"] } },
+    ],
+  },
+  {
+    id: "cpt-74177",
+    type: "Procedure code",
+    name: "CPT 74177 · CT abdomen and pelvis",
+    workspace: "rcm",
+    relations: [
+      { rel: "needs prior auth at", to: "Northfield", prov: { source: "Northfield provider manual", where: "Imaging policy 7", ingested: "20 Sep 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["PA-12"], agents: ["ari"] } },
+      { rel: "supported by", to: "R10.9, K57.92", prov: { source: "CPT / ICD-10 code sets", where: "Coding guidelines", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["COD-05"], agents: ["cody"] } },
+      { rel: "most common denial", to: "CO-50", prov: { source: "Clearinghouse remits (835)", where: "Last 90 days", ingested: "18 h ago", validFrom: "rolling", confidence: 0.86, rules: [], agents: ["victor"] } },
+    ],
+  },
+  {
+    id: "cpt-99214",
+    type: "Procedure code",
+    name: "CPT 99214 · Office visit, moderate",
+    workspace: "rcm",
+    relations: [
+      { rel: "prior auth", to: "Not required", prov: { source: "Payer provider manuals", where: "All contracted payers", ingested: "12 Jul 2026", validFrom: "1 Jul 2026", confidence: 1, rules: ["PA-12"], agents: ["ari"] } },
+      { rel: "supported by", to: "E11.9, I10, J45.909", prov: { source: "CPT / ICD-10 code sets", where: "Coding guidelines", ingested: "6 Oct 2026", validFrom: "1 Oct 2026", confidence: 1, rules: ["COD-05"], agents: ["cody"] } },
+      { rel: "most common denial", to: "CO-16", prov: { source: "Clearinghouse remits (835)", where: "Last 90 days", ingested: "18 h ago", validFrom: "rolling", confidence: 0.9, rules: [], agents: ["victor"] } },
+    ],
+  },
 ];
 
 export const SOURCE_CHANGES: {

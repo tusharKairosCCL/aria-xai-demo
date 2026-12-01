@@ -398,7 +398,6 @@ function iconOf(to: string) {
   if (/^(CPT|CO-|M\d)|\d{2} or/.test(to)) return Hash;
   return Tag;
 }
-const PIVOT: Record<string, string> = { "CPT 72148": "cpt-72148", "Calloway, Medica": "payer-calloway" };
 const PLAN_NAMES = (n: number) =>
   Array.from({ length: n }, (_, i) => {
     const fam = ["PPO", "HMO", "EPO", "Medicare Advantage", "Medicaid managed care", "High-deductible"][i % 6];
@@ -446,21 +445,35 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
   return (
     <Panel title="Knowledge graph" action={<SampleTag />} contentClassName="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Entity">
-          {entities.map((x) => (
-            <button
-              key={x.id}
-              role="tab"
-              aria-selected={x.id === e.id}
-              onClick={() => go(x.id, false)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-[13px] transition-colors",
-                x.id === e.id ? "border-primary bg-accent font-medium text-primary" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <span className="text-[11px] opacity-70">{x.type}</span> {x.name.split(" · ")[0]}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {[...new Set(entities.map((x) => x.type))].map((type) => {
+            const list = entities.filter((x) => x.type === type);
+            const sel = list.find((x) => x.id === e.id);
+            return (
+              <label
+                key={type}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[13px]",
+                  sel ? "border-primary bg-accent" : "bg-card",
+                )}
+              >
+                <span className="text-xs text-muted-foreground">{type}</span>
+                <select
+                  value={sel?.id ?? ""}
+                  onChange={(ev) => ev.target.value && go(ev.target.value, false)}
+                  className={cn("bg-transparent font-medium outline-none", sel ? "text-primary" : "text-foreground")}
+                  aria-label={type}
+                >
+                  {!sel && <option value="">Choose…</option>}
+                  {list.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name.replace(" · ", " · ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {present.map((c) => {
@@ -525,13 +538,14 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
           <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xl bg-primary px-4 py-2.5 text-center text-primary-foreground shadow-lg" style={{ left: "50%", top: "50%" }}>
             <div className="text-[10px] uppercase tracking-wider opacity-80">{e.type}</div>
             <div className="whitespace-nowrap text-sm font-semibold">{e.name.split(" · ")[0]}</div>
-            {e.name.includes(" · ") && <div className="whitespace-nowrap text-[11px] opacity-80">{e.name.split(" · ")[1]}</div>}
+            {e.name.includes(" · ") && <div className="mx-auto max-w-[150px] text-[11px] leading-tight opacity-80">{e.name.split(" · ")[1]}</div>}
           </div>
           {nodes.map((n) => {
             const on = n.i === ri;
             const col = CATS[n.c].color;
             const I = iconOf(n.r.to);
-            const pivot = PIVOT[n.r.to];
+            const first = n.r.to.split(",")[0]!.trim();
+            const pivot = entities.find((x) => x.name.split(" · ")[0] === first)?.id;
             const canPivot = pivot && pivot !== e.id && entities.some((x) => x.id === pivot);
             const isPlans = /plans$/.test(n.r.to);
             return (
