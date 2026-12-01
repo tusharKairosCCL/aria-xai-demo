@@ -53,7 +53,7 @@ const initialAgents = () =>
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>("superadmin");
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [workspace, setWorkspace] = useState<WorkspaceId>("all");
+  const [workspace, setWorkspace] = useState<WorkspaceId>("rcm");
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
   const [requests, setRequests] = useState<Approval[]>([]);
   const [decisions, setDecisions] = useState<Record<string, ApprovalStatus>>({});

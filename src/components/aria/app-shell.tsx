@@ -550,10 +550,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={DEMO_GUIDE_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="hidden h-10 items-center gap-2 rounded-lg border border-shell-line px-3 text-sm text-shell-foreground transition-colors hover:bg-shell-active sm:inline-flex"
+                  className="hidden h-10 items-center gap-2 rounded-lg border border-primary/50 bg-primary/15 px-3 text-sm font-medium text-shell-foreground transition-colors hover:bg-primary/25 sm:inline-flex"
                 >
                   <BookOpenText className="h-4 w-4 text-primary" />
-                  <span className="hidden 2xl:inline">Demo guide</span>
+                  <span className="hidden lg:inline xl:hidden">Guide</span>
+                  <span className="hidden xl:inline">Demo guide</span>
                 </a>
               </Tip>
               <DropdownMenu>

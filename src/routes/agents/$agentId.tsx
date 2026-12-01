@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ChevronRight, Octagon, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Octagon, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,13 +78,17 @@ function AgentDetail() {
 
   return (
     <div key={id}>
-      <nav className="flex items-center gap-1 px-8 pt-6 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <Link to="/agents" className="hover:text-foreground hover:underline">
-          Active agents
+      <div className="flex items-center gap-3 px-8 pt-6 text-sm">
+        <Link
+          to="/agents"
+          className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 font-medium shadow-sm transition-colors hover:bg-muted"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Active agents
         </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="text-foreground">{agent.name}</span>
-      </nav>
+        <span className="text-muted-foreground">
+          Active agents <ChevronRight className="inline h-3.5 w-3.5" /> <span className="text-foreground">{agent.name}</span>
+        </span>
+      </div>
       <PageHeader
         eyebrow={`Agent Space · ${ws?.name ?? ""}`}
         title={agent.name}
