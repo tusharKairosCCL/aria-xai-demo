@@ -121,7 +121,7 @@ export function KpiTiles({ team, workspace }: { team: Teammate[]; workspace: Wor
   const agentName = (id: string) => short(team.find((t) => t.id === id)!);
 
   return (
-    <div className="grid content-start gap-3 sm:grid-cols-2">
+    <div className="grid content-start grid-cols-2 gap-3">
       <MetricTile
         to="/agents"
         search={{ sort: "decisions" }}
@@ -276,7 +276,7 @@ function MetricTile({
               {delta}
             </span>
           </div>
-          <div className="mt-4 text-[26px] font-semibold leading-none tabular-nums">{value}</div>
+          <div className="mt-3 text-[22px] font-semibold leading-none tabular-nums sm:mt-4 sm:text-[26px]">{value}</div>
           <div className="mt-1.5 text-sm text-muted-foreground">{label}</div>
         </Link>
       </HoverCardTrigger>

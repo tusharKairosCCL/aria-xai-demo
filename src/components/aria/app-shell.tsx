@@ -14,6 +14,7 @@ import {
   Settings,
   Sun,
   X,
+  Monitor,
 } from "lucide-react";
 import { useApp } from "@/lib/app-state";
 import { AriaMark } from "@/components/aria/logo";
@@ -66,6 +67,7 @@ function isInWorkspace(workspace: WorkspaceId, teammateId: string) {
 /** The annotated walkthrough, shipped with the app (public/demo-guide). */
 const DEMO_GUIDE_URL = `${import.meta.env.BASE_URL}demo-guide/index.html`;
 /** Screens that have had their design pass; every other screen shows an Under review tag. */
+const MOBILE_PATHS = ["/control-centre"];
 const REVISED = [
   "/control-centre",
   "/control-centre/approvals","/control-centre/rules",
@@ -89,6 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const router = useRouter();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const isMobileHome = MOBILE_PATHS.includes(path.replace(/\/$/, "") || "/");
   useEffect(() => {
     const fromMenu = consumeMenuNav();
     setSettingsPanel(false);
@@ -440,7 +443,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   label="Environment"
                   desc="Sandbox runs on sample data. Staging and Production are not available in this demo."
                 >
-                  <SelectTrigger className={cn(chromeField, "w-[128px]")} aria-label="Environment">
+                  <SelectTrigger className={cn(chromeField, "hidden w-[128px] sm:flex")} aria-label="Environment">
                     <span className="mr-1 h-2 w-2 rounded-full bg-cyan-400" />
                     <SelectValue />
                   </SelectTrigger>
@@ -479,7 +482,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <Tip side="bottom" label={theme === "dark" ? "Light mode" : "Dark mode"}>
-                <button aria-label="Toggle theme" onClick={toggleTheme} className={chromeBtn}>
+                <button aria-label="Toggle theme" onClick={toggleTheme} className={cn(chromeBtn, "hidden sm:grid")}>
                   {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
               </Tip>
@@ -594,6 +597,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main className="min-w-0 flex-1">
+            <div className="border-b border-primary/20 bg-accent px-4 py-2.5 text-[13px] leading-snug text-accent-foreground md:hidden">
+              <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                <Monitor className="h-3 w-3" /> Desktop recommended
+              </span>
+              Aria is built for desktop. On mobile you see alerts and key figures only.
+            </div>
+            {!isMobileHome && (
+              <div className="px-4 py-10 text-center md:hidden">
+                <Monitor className="mx-auto h-10 w-10 text-muted-foreground" />
+                <h1 className="mt-3 text-lg font-semibold">Open this screen on a desktop</h1>
+                <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+                  This screen needs a larger display. On mobile, the Overview shows what needs attention and the key figures.
+                </p>
+                <Link
+                  to="/control-centre"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                >
+                  Go to alerts and figures
+                </Link>
+              </div>
+            )}
+            <div className={cn(!isMobileHome && "hidden md:block")}>
             {!REVISED.includes(path.replace(/\/$/, "") || "/") && (
               <div className="px-8 pt-5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
@@ -603,6 +628,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
             {children}
+            </div>
           </main>
           {backTo && (
             <button

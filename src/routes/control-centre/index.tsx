@@ -227,7 +227,7 @@ function ControlOverview() {
   );
 
   return (
-    <div className="space-y-6 px-6 py-6 lg:px-8">
+    <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       {/* Header */}
       <section className="card-shadow flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-6 py-4">
         <div className="min-w-0">
@@ -247,7 +247,7 @@ function ControlOverview() {
         <Link
           to="/control-centre/approvals"
           search={{ reviewId: undefined }}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+          className="hidden h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 md:inline-flex"
         >
           Review approvals
           {pending.length > 0 && (
@@ -302,6 +302,8 @@ function ControlOverview() {
         <KpiTiles team={team} workspace={workspace} />
       </div>
 
+      {/* Desktop only: on mobile the Overview keeps to alerts and key figures. */}
+      <div className="hidden md:block">
       <Panel
         title="Live pulse"
         action={<SampleTag>Simulated from sample volumes</SampleTag>}
@@ -313,11 +315,14 @@ function ControlOverview() {
           blockRate={liveTotal ? liveBlocks / liveTotal : 0}
         />
       </Panel>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+        <div className="hidden md:block">
         <Panel title="Outcomes by week" action={<SampleTag />}>
           <OutcomeChart key={workspace} workspace={workspace} />
         </Panel>
+        </div>
         <Panel
           title="What changed today"
           action={<span className="text-xs text-muted-foreground">{changes.length} changes</span>}
@@ -364,7 +369,7 @@ function ControlOverview() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <div className="hidden gap-6 md:grid xl:grid-cols-[2fr_1fr]">
         <Panel
           title="Organisation snapshot"
           action={
