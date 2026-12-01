@@ -25,11 +25,15 @@ import {
   APPROVALS,
   ENGINES,
   ROLES,
-  SAMPLE_WORKSPACES, CLIENTS,
+  SAMPLE_WORKSPACES,
+  CLIENTS,
+  workspaceOf,
   TEAMMATES,
   type Role,
   type WorkspaceId,
 } from "@/lib/aria-data";
+import { AgentAvatar } from "@/components/aria/agent-avatar";
+import { agentHealth } from "@/lib/agent-health";
 import { EXPERIENCES, experienceForPath, type ExperienceId, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import {
@@ -87,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [settingsPanel, setSettingsPanel] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions } =
+  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
     useApp();
   const navigate = useNavigate();
   const router = useRouter();
@@ -124,7 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const exp = EXPERIENCES[experience];
   const homes = Object.values(EXPERIENCES).map((e) => e.home);
   const active = (to: string) => {
-    if (to === "/agents") return path.startsWith("/agents") && !path.startsWith("/agents/core");
+    if (to === "/agents") return path.replace(/\/$/, "") === "/agents";
     return homes.includes(to)
       ? path === to || path === `${to}/`
       : path === to || path.startsWith(`${to}/`);
@@ -198,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const chromeBtn =
     "grid h-10 w-10 place-items-center rounded-lg border border-shell-line text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground";
 
-  const renderItem = (it: NavItem, closeMobile = false) => {
+  const renderLink = (it: NavItem, closeMobile = false) => {
     const on = active(it.to);
     const badge = it.to === "/control-centre/approvals" && pendingCount > 0 ? pendingCount : null;
     return (
@@ -249,6 +253,82 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </Link>
       </Tip>
+    );
+  };
+
+  const onAgentPage = /^\/agents\/(?!core\/)[^/]+\/?$/.test(path);
+  const [agentsOpen, setAgentsOpen] = useState<boolean | null>(null);
+  const showAgents = agentsOpen ?? onAgentPage;
+  const pageAgent = onAgentPage ? TEAMMATES.find((t) => path.replace(/\/$/, "").endsWith(`/${t.id}`)) : undefined;
+  const pageLabel = pageAgent ? `Active agents › ${pageAgent.name}` : (current?.label ?? exp.label);
+  const agentList = legal
+    ? []
+    : TEAMMATES.filter((t) => workspace === "all" || workspaceOf(t.id)?.id === workspace);
+
+  const renderItem = (it: NavItem, closeMobile = false) => {
+    if (it.to !== "/agents") return renderLink(it, closeMobile);
+    return (
+      <div key="agents-group">
+        <div className="relative">
+          {renderLink(it, closeMobile)}
+          <Tip label={showAgents ? "Hide agents" : "Show agents"} desc="Jump straight to one agent">
+            <button
+              onClick={() => setAgentsOpen(!showAgents)}
+              aria-expanded={showAgents}
+              aria-label={showAgents ? "Hide agent list" : "Show agent list"}
+              className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-shell-muted transition-colors hover:bg-white/10 hover:text-shell-foreground"
+            >
+              <ChevronDown className={cn("h-4 w-4 transition-transform", !showAgents && "-rotate-90")} />
+            </button>
+          </Tip>
+        </div>
+        {showAgents && (
+          <ul className="ml-[22px] mt-0.5 space-y-0.5 border-l border-white/10 pl-2">
+            {agentList.length === 0 && <li className="px-2 py-1.5 text-xs text-shell-muted">No agents in this workspace</li>}
+            {agentList.map((t) => {
+              const live = t.stage === "Canary" || t.stage === "Production";
+              const run = agentState[t.id]?.run ?? "Running";
+              const h = agentHealth(t, run).health;
+              const dot = !live
+                ? "bg-shell-muted/50"
+                : h === "Healthy"
+                  ? "bg-emerald-400"
+                  : h === "Watch"
+                    ? "bg-amber-400"
+                    : "bg-red-400";
+              const here = path.replace(/\/$/, "") === `/agents/${t.id}`;
+              return (
+                <li key={t.id}>
+                  <Tip label={`${t.name} · ${t.role ?? ""}`} desc={live ? `${h} · ${t.stage} · ${agentState[t.id]?.autonomy ?? t.autonomy}` : `Not live yet · ${t.stage}`}>
+                    <Link
+                      to="/agents/$agentId"
+                      params={{ agentId: t.id }}
+                      onClick={() => {
+                        markMenuNav();
+                        if (closeMobile) setMobileNav(false);
+                      }}
+                      aria-current={here ? "page" : undefined}
+                      className={cn(
+                        "relative flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
+                        here ? "bg-panel-active text-shell-foreground" : "text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground",
+                        !live && "opacity-60",
+                      )}
+                    >
+                      {here && <span className="absolute -left-[9px] inset-y-1.5 w-[2px] rounded bg-primary" />}
+                      <AgentAvatar t={t} size={22} />
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className={cn("block truncate text-[13.5px]", here && "font-medium")}>{t.name.replace(" Teammate", "")}</span>
+                        <span className="block truncate text-[11.5px] text-shell-muted">{t.role}</span>
+                      </span>
+                      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
+                    </Link>
+                  </Tip>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     );
   };
 
@@ -355,7 +435,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-1 truncate text-[17px] font-semibold">
             <ChevronRight className="h-4 w-4 shrink-0 text-shell-muted" />
-            <span className="truncate">{current?.label ?? exp.label}</span>
+            <span className="truncate">{pageLabel}</span>
           </div>
         </div>
         {mobile && (
@@ -439,10 +519,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Tip>
             <div className={cn("hidden items-center gap-1.5 text-[15px]", panelHidden && "lg:flex")}>
               <span className="text-shell-muted">{exp.label}</span>
-              {current && current.to !== exp.home && (
+              {(pageAgent || (current && current.to !== exp.home)) && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-shell-muted" />
-                  <span className="font-medium">{current.label}</span>
+                  <span className="font-medium">{pageLabel}</span>
                 </>
               )}
             </div>
