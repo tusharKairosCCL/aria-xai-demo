@@ -9,6 +9,13 @@ import {
   Lock,
   Plug,
   ShieldCheck,
+  BadgeCheck,
+  ChevronRight,
+  Clock,
+  DollarSign,
+  Hash,
+  Layers,
+  Tag,
 } from "lucide-react";
 import { AgentAvatar } from "@/components/aria/agent-avatar";
 import { Panel, Pill, SampleTag } from "@/components/aria/ui";
@@ -368,20 +375,76 @@ function Fig({
   );
 }
 
-const G_H = 380;
+type Cat = "req" | "dead" | "cov" | "out" | "chg";
+const CATS: Record<Cat, { label: string; color: string }> = {
+  req: { label: "Requirements", color: "#0f766e" },
+  dead: { label: "Deadlines", color: "#d97706" },
+  cov: { label: "Coverage and offers", color: "#475569" },
+  out: { label: "Outcomes", color: "#7c3aed" },
+  chg: { label: "Changes", color: "#ea580c" },
+};
+function catOf(r: Entity["relations"][number]): Cat {
+  if (r.prov.pending) return "chg";
+  if (/window|within|deadline/i.test(r.rel) || /days$/.test(r.to)) return "dead";
+  if (/offers|priced|can add|includes/i.test(r.rel)) return "cov";
+  if (/denial|outcome/i.test(r.rel)) return "out";
+  return "req";
+}
+function iconOf(to: string) {
+  if (/days$/.test(to)) return Clock;
+  if (/plans$/.test(to)) return Layers;
+  if (/^\$/.test(to)) return DollarSign;
+  if (/NPI/.test(to)) return BadgeCheck;
+  if (/^(CPT|CO-|M\d)|\d{2} or/.test(to)) return Hash;
+  return Tag;
+}
+const PIVOT: Record<string, string> = { "CPT 72148": "cpt-72148", "Calloway, Medica": "payer-calloway" };
+const PLAN_NAMES = (n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const fam = ["PPO", "HMO", "EPO", "Medicare Advantage", "Medicaid managed care", "High-deductible"][i % 6];
+    const tier = ["Bronze", "Silver", "Gold", "Platinum"][Math.floor(i / 6) % 4];
+    return `Calloway ${fam} ${tier} ${Math.floor(i / 24) + 1}`;
+  });
+const short = (src: string) => src.replace(/^Calloway |^Velora /, "").replace(/ \(835\)$/, "");
+const VW = 1000;
+const VH = 460;
 
 function GraphExplorer({ entities }: { entities: Entity[] }) {
-  const [eid, setEid] = useState(entities[0]!.id);
+  const [trail, setTrail] = useState<string[]>([entities[0]!.id]);
+  const eid = trail.at(-1)!;
   const e = entities.find((x) => x.id === eid) ?? entities[0]!;
   const [ri, setRi] = useState(0);
+  const [hidden, setHidden] = useState<Cat[]>([]);
+  const [planList, setPlanList] = useState(false);
+  const [pq, setPq] = useState("");
   const rel = e.relations[Math.min(ri, e.relations.length - 1)]!;
-  const n = e.relations.length;
-  const pts = e.relations.map((_, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n + Math.PI / n;
-    return { x: 500 + Math.cos(a) * 360, y: G_H / 2 + Math.sin(a) * 140 };
-  });
+  const go = (id: string, push: boolean) => {
+    setTrail(push ? [...trail, id] : [id]);
+    setRi(0);
+    setPlanList(false);
+  };
+
+  // Lay out by category: each category gets its own sector around the entity.
+  const present = (Object.keys(CATS) as Cat[]).filter((c) => e.relations.some((r) => catOf(r) === c));
+  const shown = present.filter((c) => !hidden.includes(c));
+  const sector = (2 * Math.PI) / Math.max(shown.length, 1);
+  const cx = VW / 2;
+  const cy = VH / 2;
+  const nodes = e.relations
+    .map((r, i) => ({ r, i, c: catOf(r) }))
+    .filter((n) => shown.includes(n.c))
+    .map((n) => {
+      const si = shown.indexOf(n.c);
+      const same = e.relations.filter((x) => catOf(x) === n.c);
+      const k = same.indexOf(n.r);
+      const start = -Math.PI / 2 + si * sector;
+      const ang = start + (sector * (k + 1)) / (same.length + 1);
+      const rad = same.length > 3 && k % 2 === 1 ? 0.7 : 1;
+      return { ...n, ang, x: cx + Math.cos(ang) * 380 * rad, y: cy + Math.sin(ang) * 175 * rad };
+    });
+
   return (
-    <Panel title="Knowledge graph" action={<SampleTag />} contentClassName="space-y-4">
+    <Panel title="Knowledge graph" action={<SampleTag />} contentClassName="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Entity">
           {entities.map((x) => (
@@ -389,94 +452,165 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
               key={x.id}
               role="tab"
               aria-selected={x.id === e.id}
-              onClick={() => {
-                setEid(x.id);
-                setRi(0);
-              }}
+              onClick={() => go(x.id, false)}
               className={cn(
                 "rounded-full border px-3 py-1 text-[13px] transition-colors",
-                x.id === e.id
-                  ? "border-primary bg-accent font-medium text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                x.id === e.id ? "border-primary bg-accent font-medium text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <span className="text-[11px] opacity-70">{x.type}</span> {x.name.split(" · ")[0]}
             </button>
           ))}
         </div>
-        <span className="text-xs text-muted-foreground">
-          Select a relationship to see where it came from
-        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {present.map((c) => {
+            const off = hidden.includes(c);
+            return (
+              <button
+                key={c}
+                onClick={() => setHidden(off ? hidden.filter((h) => h !== c) : [...hidden, c])}
+                aria-pressed={!off}
+                className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs", off && "opacity-40")}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ background: CATS[c].color }} /> {CATS[c].label}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div
-          className="relative overflow-x-auto rounded-lg border bg-muted/20"
-          style={{ height: G_H }}
-        >
-          <div className="relative h-full min-w-[640px]">
-            <svg
-              viewBox={`0 0 1000 ${G_H}`}
-              preserveAspectRatio="none"
-              className="absolute inset-0 h-full w-full"
-              aria-hidden
-            >
-              {pts.map((p, i) => (
-                <line
-                  key={i}
-                  x1={500}
-                  y1={G_H / 2}
-                  x2={p.x}
-                  y2={p.y}
-                  stroke={i === ri ? "var(--primary)" : "var(--border)"}
-                  strokeWidth={i === ri ? 3 : 1.5}
-                  strokeDasharray={e.relations[i]!.prov.pending ? "6 5" : undefined}
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-            </svg>
-            <div
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xl bg-primary px-4 py-2.5 text-center text-primary-foreground shadow-lg"
-              style={{ left: "50%", top: G_H / 2 }}
-            >
-              <div className="text-[10px] uppercase tracking-wider opacity-80">{e.type}</div>
-              <div className="whitespace-nowrap text-sm font-semibold">{e.name}</div>
-            </div>
-            {e.relations.map((r, i) => {
-              const p = pts[i]!;
-              const on = i === ri;
-              return (
-                <div key={r.rel + r.to}>
-                  <button
-                    onClick={() => setRi(i)}
-                    className={cn(
-                      "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-center text-[13px] font-medium leading-tight shadow-sm transition-colors",
-                      on && "border-primary ring-2 ring-primary/30",
-                      r.prov.pending && "border-dashed border-warning",
-                    )}
-                    style={{ left: `${p.x / 10}%`, top: p.y }}
-                  >
-                    <span
-                      className={cn(
-                        "block text-[10.5px] font-normal",
-                        on ? "text-primary" : "text-muted-foreground",
-                      )}
-                    >
-                      {r.rel}
-                    </span>
-                    {r.to}
-                    {r.prov.pending && (
-                      <span className="ml-1.5 text-[10px] font-semibold text-warning">PENDING</span>
-                    )}
+      {trail.length > 1 && (
+        <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Explored">
+          {trail.map((id, i) => {
+            const x = entities.find((y) => y.id === id)!;
+            const last = i === trail.length - 1;
+            return (
+              <span key={id + i} className="flex items-center gap-1">
+                {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
+                {last ? (
+                  <span className="font-medium">{x.name.split(" · ")[0]}</span>
+                ) : (
+                  <button onClick={() => { setTrail(trail.slice(0, i + 1)); setRi(0); }} className="text-primary hover:underline">
+                    {x.name.split(" · ")[0]}
                   </button>
-                </div>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+      )}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="relative w-full overflow-hidden rounded-lg border bg-muted/20" style={{ height: VH }}>
+          <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+            {nodes.map((n) => {
+              const on = n.i === ri;
+              const col = CATS[n.c].color;
+              return (
+                <g key={n.i} opacity={on ? 1 : 0.85}>
+                  <line vectorEffect="non-scaling-stroke" x1={cx} y1={cy} x2={n.x} y2={n.y} stroke={col} strokeOpacity={on ? 0.9 : 0.4} strokeWidth={on ? 3 : 1.6} strokeDasharray={n.r.prov.pending ? "6 5" : undefined}>
+                    {n.r.prov.pending && <animate attributeName="stroke-dashoffset" from="22" to="0" dur="1.2s" repeatCount="indefinite" />}
+                  </line>
+                </g>
               );
             })}
+          </svg>
+          {nodes.map((n) => (
+            <span
+              key={`l${n.i}`}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-card px-2 py-0.5 text-[10.5px]"
+              style={{ left: `${(((cx + n.x) / 2) / VW) * 100}%`, top: `${(((cy + n.y) / 2) / VH) * 100}%`, color: CATS[n.c].color, borderColor: `color-mix(in oklab, ${CATS[n.c].color} 35%, transparent)` }}
+            >
+              {n.r.rel}
+            </span>
+          ))}
+          <div className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xl bg-primary px-4 py-2.5 text-center text-primary-foreground shadow-lg" style={{ left: "50%", top: "50%" }}>
+            <div className="text-[10px] uppercase tracking-wider opacity-80">{e.type}</div>
+            <div className="whitespace-nowrap text-sm font-semibold">{e.name.split(" · ")[0]}</div>
+            {e.name.includes(" · ") && <div className="whitespace-nowrap text-[11px] opacity-80">{e.name.split(" · ")[1]}</div>}
           </div>
+          {nodes.map((n) => {
+            const on = n.i === ri;
+            const col = CATS[n.c].color;
+            const I = iconOf(n.r.to);
+            const pivot = PIVOT[n.r.to];
+            const canPivot = pivot && pivot !== e.id && entities.some((x) => x.id === pivot);
+            const isPlans = /plans$/.test(n.r.to);
+            return (
+              <div
+                key={n.i}
+                className="absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${Math.min(86, Math.max(14, (n.x / VW) * 100))}%`, top: `${Math.min(88, Math.max(12, (n.y / VH) * 100))}%` }}
+              >
+                <button
+                  onClick={() => {
+                    setRi(n.i);
+                    setPlanList(false);
+                  }}
+                  className={cn(
+                    "relative block min-w-[132px] max-w-[190px] rounded-lg border-2 bg-card px-2.5 py-1.5 text-left shadow-sm transition-shadow",
+                    on && "shadow-md ring-4",
+                    n.r.prov.pending && "animate-pulse border-dashed",
+                  )}
+                  style={{ borderColor: on || n.r.prov.pending ? col : `color-mix(in oklab, ${col} 35%, var(--border))`, ["--tw-ring-color" as string]: `color-mix(in oklab, ${col} 22%, transparent)` }}
+                >
+                  <span className="flex items-center gap-1.5 text-[13.5px] font-semibold leading-tight">
+                    <I className="h-3.5 w-3.5 shrink-0" style={{ color: col }} />
+                    {n.r.to}
+                    {n.r.prov.confidence < 1 && (
+                      <Tip label="Confidence" desc={`${Math.round(n.r.prov.confidence * 100)}%: learned or inferred, not stated outright`}>
+                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" aria-hidden>
+                          <circle cx="10" cy="10" r="8" fill="none" stroke="var(--muted)" strokeWidth="3" />
+                          <circle cx="10" cy="10" r="8" fill="none" stroke={col} strokeWidth="3" strokeDasharray={`${n.r.prov.confidence * 50.3} 50.3`} transform="rotate(-90 10 10)" />
+                        </svg>
+                      </Tip>
+                    )}
+                  </span>
+                  {n.r.prov.pending ? (
+                    <span className="mt-0.5 block text-[10.5px] font-medium" style={{ color: col }}>
+                      From {n.r.prov.validFrom} · {n.r.prov.pending} in review
+                    </span>
+                  ) : (
+                    <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-muted-foreground">
+                      <FileText className="h-3 w-3" /> {short(n.r.prov.source)} · {n.r.prov.ingested}
+                    </span>
+                  )}
+                  <span className="absolute -right-2 -top-2.5 flex -space-x-1.5">
+                    {n.r.prov.agents.slice(0, 3).map((a) => {
+                      const t = agentById(a);
+                      return t ? <AgentAvatar key={a} t={t} size={20} className="ring-2 ring-card" /> : null;
+                    })}
+                  </span>
+                </button>
+                {(canPivot || isPlans) && (
+                  <button
+                    onClick={() => (isPlans ? (setRi(n.i), setPlanList(true)) : go(pivot!, true))}
+                    className="mx-auto mt-1 flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium text-primary shadow-sm hover:underline"
+                  >
+                    {isPlans ? "See the list" : "Explore"} <ChevronRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
 
+        {planList ? (
+          <aside className="flex max-h-[460px] flex-col rounded-lg border bg-card p-4" aria-label="Health plans">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{rel.to}</div>
+              <button onClick={() => setPlanList(false)} className="text-xs text-primary hover:underline">Back to provenance</button>
+            </div>
+            <input value={pq} onChange={(ev) => setPq(ev.target.value)} placeholder="Search plans" className="mt-2 rounded-md border bg-background px-2.5 py-1.5 text-sm" />
+            <ul className="mt-2 flex-1 divide-y overflow-y-auto text-sm">
+              {PLAN_NAMES(214).filter((p) => p.toLowerCase().includes(pq.toLowerCase())).map((p) => (
+                <li key={p} className="py-1.5">{p}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">From {rel.prov.source} · {rel.prov.ingested}</p>
+          </aside>
+        ) : (
         <aside className="rounded-lg border bg-card p-4" aria-label="Provenance">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Provenance
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: CATS[catOf(rel)].color }}>
+            {CATS[catOf(rel)].label} · provenance
           </div>
           <p className="mt-1.5 text-[15px] leading-snug">
             <b className="font-semibold">{e.name.split(" · ")[0]}</b> {rel.rel}{" "}
@@ -488,7 +622,7 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
               search={{ reviewId: rel.prov.pending }}
               className="mt-2 block rounded-md bg-warning-soft px-2.5 py-1.5 text-xs text-warning hover:underline"
             >
-              Not used yet: the rule change is waiting in {rel.prov.pending} →
+              Takes effect {rel.prov.validFrom} if approved. Not used yet: {rel.prov.pending} is in review →
             </Link>
           )}
           <dl className="mt-3 space-y-2.5 text-sm">
@@ -502,10 +636,7 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
               <dt className="text-xs text-muted-foreground">Confidence</dt>
               <dd className="mt-1 flex items-center gap-2">
                 <span className="h-1.5 flex-1 rounded-full bg-muted">
-                  <span
-                    className="block h-1.5 rounded-full bg-teal"
-                    style={{ width: `${rel.prov.confidence * 100}%` }}
-                  />
+                  <span className="block h-1.5 rounded-full bg-teal" style={{ width: `${rel.prov.confidence * 100}%` }} />
                 </span>
                 <span className="text-xs tabular-nums">{rel.prov.confidence.toFixed(2)}</span>
               </dd>
@@ -516,12 +647,7 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
                 rel.prov.rules.length ? (
                   <span className="flex flex-wrap gap-1.5">
                     {rel.prov.rules.map((r) => (
-                      <Link
-                        key={r}
-                        to="/agents/core/$engine"
-                        params={{ engine: "cognitive-core" }}
-                        className="rounded bg-accent px-1.5 font-mono text-xs text-primary hover:underline"
-                      >
+                      <Link key={r} to="/agents/core/$engine" params={{ engine: "cognitive-core" }} className="rounded bg-accent px-1.5 font-mono text-xs text-primary hover:underline">
                         {r}
                       </Link>
                     ))}
@@ -534,6 +660,7 @@ function GraphExplorer({ entities }: { entities: Entity[] }) {
             <Prov k="Used by" v={<Agents ids={rel.prov.agents} size={22} />} />
           </dl>
         </aside>
+        )}
       </div>
     </Panel>
   );
