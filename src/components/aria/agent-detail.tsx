@@ -170,11 +170,7 @@ export function DecisionTrace({ agent, decisions }: { agent: Teammate; decisions
     >
       {decisions.length === 0 ? (
         <p className="p-5 text-sm text-muted-foreground">
-          Decision traces are written out for Eva in this demo.{" "}
-          <Link to="/agents/$agentId" params={{ agentId: "eva" }} className="text-primary hover:underline">
-            See Eva's decisions
-          </Link>
-          .
+          No decisions yet: this agent is not live.
         </p>
       ) : (
         <div>
@@ -213,7 +209,7 @@ export function DecisionTrace({ agent, decisions }: { agent: Teammate; decisions
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h4 className="font-semibold">{d.subject}</h4>
                 <span className="text-xs text-muted-foreground">
-                  {agent.name}'s confidence {d.confidence.toFixed(2)}
+                  {d.outcome === "Blocked" ? "Stopped by the Governance Sentinel" : `${agent.name}'s confidence ${d.confidence.toFixed(2)}`}
                 </span>
               </div>
               <ol className="mt-4 flex items-stretch overflow-x-auto pb-1">
