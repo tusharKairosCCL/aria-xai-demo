@@ -11,7 +11,7 @@ import { RULES, type Rule, type RuleKind } from "@/lib/rules-data";
 import { cn } from "@/lib/utils";
 
 const agentById = (id: string) => TEAMMATES.find((t) => t.id === id)!;
-const WS_NAME = { rcm: "Healthcare RCM", telecom: "Telecom" } as const;
+const WS_NAME = { rcm: "Healtheon", telecom: "Octel" } as const;
 
 export function CognitiveCoreView() {
   const { workspace } = useApp();

@@ -156,7 +156,7 @@ export const EXPERIENCES: Record<
             purpose: "Client organizations, their workspaces and the bundles they run.",
             planned: [
               "Organization profile and sign-in",
-              "Workspaces per vertical (Healthcare RCM, Telecom)",
+              "Workspaces per vertical (Healtheon, Telecom)",
               "Domain bundle in use by each workspace",
             ],
           },

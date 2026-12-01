@@ -98,8 +98,8 @@ export function SwarmOrchestratorView() {
                 value={pick}
                 onChange={(v) => setPick(v as SwarmWs)}
                 items={[
-                  ["rcm", "Healthcare RCM"],
-                  ["telecom", "Telecom"],
+                  ["rcm", "Healtheon"],
+                  ["telecom", "Octel"],
                 ]}
               />
             )}
@@ -629,7 +629,7 @@ function Summary({ ws, hour, setHour }: { ws: SwarmWs; hour: number; setHour: (h
         <p className="max-w-[230px] text-xs text-muted-foreground">
           {ws === "rcm"
             ? "Bars show stuck cases by hour. The payer portal slowdown built from 09:00 and peaked at 11:00."
-            : "Bars show stuck cases by hour. Telecom load follows store hours."}
+            : "Bars show stuck cases by hour. Octel load follows store hours."}
         </p>
       </div>
     </section>

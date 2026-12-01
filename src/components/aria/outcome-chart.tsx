@@ -143,7 +143,7 @@ export function OutcomeChart({ workspace }: { workspace: "all" | Ws }) {
                     tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
                   )}
                 >
-                  {k === "rcm" ? "Healthcare RCM" : "Telecom"}
+                  {k === "rcm" ? "Healtheon" : "Octel"}
                 </button>
               ))}
             </div>

@@ -1,10 +1,26 @@
 // SAMPLE DATA — illustrative only. No real integrations, deployments, organizations or people.
-// Sample story: Halden Health System (Healthcare RCM) and Velora Mobile (Telecom), both fictional.
+// Sample story: Halden Health System (Healtheon) and Velora Mobile (Telecom), both fictional.
 // "builder" is the Kairos solution engineer: builds agents outside this UI, proposes rule changes.
 // "superadmin" is the Kairos platform owner: full access across all organizations, and may
 // override separation of duties (every override is logged in the Audit Ledger).
 export type Role = "superadmin" | "supervisor" | "operator" | "reviewer" | "compliance" | "builder";
 export type WorkspaceId = "all" | "rcm" | "telecom";
+/** Clients in each workspace. Only the first in Healtheon and Octel has live agents and sample data. */
+export const CLIENTS: Record<"rcm" | "telecom" | "legal", { id: string; name: string; kind: string; live: boolean }[]> = {
+  rcm: [
+    { id: "halden", name: "Halden Health System", kind: "Healthcare provider", live: true },
+    { id: "riverside", name: "Riverside Medical Group", kind: "Healthcare provider", live: false },
+  ],
+  telecom: [
+    { id: "velora", name: "Velora Mobile", kind: "Telco", live: true },
+    { id: "northwind", name: "Northwind Telecom", kind: "Telco", live: false },
+  ],
+  legal: [
+    { id: "ashford", name: "Ashford & Vale LLP", kind: "Law firm", live: false },
+    { id: "morrow", name: "Morrow Legal Partners", kind: "Law firm", live: false },
+  ],
+};
+
 export const SAMPLE_WORKSPACES: {
   id: WorkspaceId;
   name: string;
@@ -15,14 +31,14 @@ export const SAMPLE_WORKSPACES: {
   { id: "all", name: "All workspaces" },
   {
     id: "rcm",
-    name: "Healthcare RCM",
+    name: "Healtheon",
     org: "Halden Health System",
     bundle: "rcm-us-2026.11.3",
     teammateIds: ["eva", "ari", "cody", "clara", "remy", "victor"],
   },
   {
     id: "telecom",
-    name: "Telecom",
+    name: "Octel",
     org: "Velora Mobile",
     bundle: "telco-2026.11.1",
     teammateIds: ["tm-sales", "tm-billing", "tm-fault"],

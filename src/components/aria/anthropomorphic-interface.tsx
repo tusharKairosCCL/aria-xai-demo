@@ -252,7 +252,7 @@ function PersonaCard({ p }: { p: (typeof PERSONAS)[number] }) {
         <PersonaIcon p={p} />
         <div className="min-w-0">
           <div className="font-semibold leading-tight">{p.name}</div>
-          <div className="text-xs text-muted-foreground">{p.ws === "rcm" ? "Halden Health · Healthcare RCM" : "Velora Mobile · Telecom"}</div>
+          <div className="text-xs text-muted-foreground">{p.ws === "rcm" ? "Halden Health · Healtheon" : "Velora Mobile · Octel"}</div>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">

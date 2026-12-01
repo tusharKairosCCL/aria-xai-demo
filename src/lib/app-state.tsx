@@ -60,7 +60,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [ruleDrafts, setRuleDrafts] = useState<Record<string, RuleDraft>>({});
   const [nextId, setNextId] = useState(2150);
   useEffect(() => {
-    // Every load opens on Healthcare RCM; ?ws=all or ?ws=telecom picks another (used for guide screenshots).
+    // Every load opens on Healtheon; ?ws=all or ?ws=telecom picks another (used for guide screenshots).
     const w = new URLSearchParams(window.location.search).get("ws");
     if (w === "all" || w === "telecom") setWorkspace(w);
     const r = localStorage.getItem("aria-role");

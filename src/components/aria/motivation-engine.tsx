@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const agentById = (id: string) => TEAMMATES.find((t) => t.id === id);
-const WS_NAME = { rcm: "Healthcare RCM", telecom: "Telecom" } as const;
+const WS_NAME = { rcm: "Healtheon", telecom: "Octel" } as const;
 const STATUS_TONE: Record<PatternStatus, "teal" | "warn" | "blue" | "muted"> = {
   "In force": "teal",
   "In Approvals": "warn",

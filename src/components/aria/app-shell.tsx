@@ -25,7 +25,7 @@ import {
   APPROVALS,
   ENGINES,
   ROLES,
-  SAMPLE_WORKSPACES,
+  SAMPLE_WORKSPACES, CLIENTS,
   TEAMMATES,
   type Role,
   type WorkspaceId,
@@ -185,6 +185,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const settingsOn = path.startsWith("/control-centre/settings");
   // Settings has no section menu of its own, so the panel folds away there unless reopened.
   const panelHidden = settingsOn ? !settingsPanel : collapsed;
+  const [legal, setLegal] = useState(false);
+  const [client, setClient] = useState("all");
+  const wsKey = legal ? "legal" : workspace === "all" ? null : workspace;
+  const clients = wsKey ? CLIENTS[wsKey] : [];
+  const chosenClient = clients.find((c) => c.id === client);
+  const notLive = legal || (chosenClient !== undefined && !chosenClient.live);
   const current = exp.groups.flatMap((g) => g.items).find((it) => active(it.to));
   const ws = SAMPLE_WORKSPACES.find((w) => w.id === workspace);
   const chromeField =
@@ -344,10 +350,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     >
       <div className="flex h-16 items-center gap-2 border-b border-white/5 px-4">
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
-            ARIA
+          <div className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
+            ARIA · {exp.label}
           </div>
-          <div className="truncate text-[19px] font-semibold">{exp.label}</div>
+          <div className="flex items-center gap-1 truncate text-[17px] font-semibold">
+            <ChevronRight className="h-4 w-4 shrink-0 text-shell-muted" />
+            <span className="truncate">{current?.label ?? exp.label}</span>
+          </div>
         </div>
         {mobile && (
           <button
@@ -428,7 +437,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </button>
             </Tip>
-            <div className="hidden items-center gap-1.5 text-[15px] lg:flex">
+            <div className={cn("hidden items-center gap-1.5 text-[15px]", panelHidden && "lg:flex")}>
               <span className="text-shell-muted">{exp.label}</span>
               {current && current.to !== exp.home && (
                 <>
@@ -437,7 +446,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 lg:ml-4">
+            <div className={cn("flex items-center gap-2", panelHidden && "lg:ml-4")}>
               <Select value="sandbox">
                 <Tip
                   side="bottom"
@@ -459,23 +468,59 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={workspace} onValueChange={(v) => setWorkspace(v as typeof workspace)}>
-                <Tip
-                  side="bottom"
-                  label="Workspace"
-                  desc="Filters the whole app to one client workspace, or shows all"
-                >
-                  <SelectTrigger
-                    className={cn(chromeField, "w-[190px] max-sm:w-[150px]")}
-                    aria-label="Workspace"
-                  >
-                    <SelectValue />
+              <Select
+                value={legal ? "legal" : workspace}
+                onValueChange={(v) => {
+                  setClient("all");
+                  if (v === "legal") setLegal(true);
+                  else {
+                    setLegal(false);
+                    setWorkspace(v as typeof workspace);
+                  }
+                }}
+              >
+                <Tip side="bottom" label="Workspace" desc="Healtheon for healthcare, Octel for telecom, Krysta for legal">
+                  <SelectTrigger className={cn(chromeField, "w-[170px] max-sm:w-[140px]")} aria-label="Workspace">
+                    <span className="truncate">
+                      {legal ? "Krysta" : workspace === "rcm" ? "Healtheon" : workspace === "telecom" ? "Octel" : "All workspaces"}
+                    </span>
                   </SelectTrigger>
                 </Tip>
                 <SelectContent>
-                  {SAMPLE_WORKSPACES.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name}
+                  {[
+                    ["all", "All workspaces", ""],
+                    ["rcm", "Healtheon", "Healthcare"],
+                    ["telecom", "Octel", "Telecom"],
+                    ["legal", "Krysta", "Legal"],
+                  ].map(([v, l, d]) => (
+                    <SelectItem key={v} value={v!}>
+                      {l}
+                      {d && <span className="ml-1.5 text-xs text-muted-foreground">{d}</span>}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={wsKey ? client : "all"} onValueChange={setClient} disabled={!wsKey}>
+                <Tip
+                  side="bottom"
+                  label="Client"
+                  desc={wsKey ? "Narrow the workspace to one client" : "Pick a workspace to choose a client"}
+                >
+                  <SelectTrigger className={cn(chromeField, "hidden w-[200px] md:flex")} aria-label="Client">
+                    <span className="truncate">
+                      {chosenClient?.name ??
+                        (wsKey === "rcm" ? "All providers" : wsKey === "telecom" ? "All telcos" : wsKey === "legal" ? "All law firms" : "All clients")}
+                    </span>
+                  </SelectTrigger>
+                </Tip>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {wsKey === "rcm" ? "All providers" : wsKey === "telecom" ? "All telcos" : wsKey === "legal" ? "All law firms" : "All clients"}
+                  </SelectItem>
+                  {clients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                      {!c.live && <span className="ml-1.5 text-xs text-muted-foreground">Onboarding</span>}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -620,7 +665,34 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               </div>
             )}
-            <div className={cn(!isMobileHome && "hidden md:block")}>
+            {notLive && (
+              <div className="px-8 py-16 text-center">
+                <div className="mx-auto max-w-md rounded-xl border bg-card p-8 shadow-sm">
+                  <div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                    {legal ? "Krysta · Legal" : wsKey === "rcm" ? "Healtheon · Healthcare" : "Octel · Telecom"}
+                  </div>
+                  <h1 className="mt-2 text-xl font-semibold">
+                    {chosenClient ? `${chosenClient.name} is onboarding` : "Krysta is being set up"}
+                  </h1>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {chosenClient
+                      ? "No agents are live for this client yet, so there is nothing to show here. Sample data in this demo covers Halden Health System and Velora Mobile."
+                      : "Legal agents for law firms are in design. Sample data in this demo covers Healtheon and Octel."}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setLegal(false);
+                      setClient("all");
+                      setWorkspace("rcm");
+                    }}
+                    className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                  >
+                    Go to Healtheon
+                  </button>
+                </div>
+              </div>
+            )}
+            <div className={cn(!isMobileHome && "hidden md:block", notLive && "hidden md:hidden")}>
             {!REVISED.includes(path.replace(/\/$/, "") || "/") && !/^\/agents\/[^/]+$/.test(path) && (
               <div className="px-8 pt-5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">

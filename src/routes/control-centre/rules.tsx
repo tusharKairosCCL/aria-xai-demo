@@ -46,7 +46,7 @@ export const Route = createFileRoute("/control-centre/rules")({
   component: RulesPage,
 });
 
-const WS_NAME = { rcm: "Healthcare RCM", telecom: "Telecom" } as const;
+const WS_NAME = { rcm: "Healtheon", telecom: "Octel" } as const;
 const agentById = (id: string) => TEAMMATES.find((t) => t.id === id);
 const EXPERTS = ["Dr. Michael Grant", "Linda Tran"];
 type Tab = "force" | "review" | "drafts";
