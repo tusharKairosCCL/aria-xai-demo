@@ -620,7 +620,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
             <div className={cn(!isMobileHome && "hidden md:block")}>
-            {!REVISED.includes(path.replace(/\/$/, "") || "/") && (
+            {!REVISED.includes(path.replace(/\/$/, "") || "/") && !/^\/agents\/[^/]+$/.test(path) && (
               <div className="px-8 pt-5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
                   <span className="h-1.5 w-1.5 rounded-full bg-warning" />

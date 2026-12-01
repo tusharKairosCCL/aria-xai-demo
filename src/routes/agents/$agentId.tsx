@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, Octagon, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Octagon, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +17,23 @@ import {
   PageHeader,
   Panel,
   Pill,
-  PlannedSection,
   RunPill,
   SampleTag,
   StageBadge,
-  Stat,
 } from "@/components/aria/ui";
 import { AgentAvatar } from "@/components/aria/agent-avatar";
-import { AUTONOMY, ROLES, TEAMMATES, workspaceOf, type Role } from "@/lib/aria-data";
+import { APPROVALS, AUTONOMY, ROLES, TEAMMATES, workspaceOf, type Role } from "@/lib/aria-data";
+import { agentHealth } from "@/lib/agent-health";
+import { profileFor } from "@/lib/agent-detail-data";
+import {
+  AgentFigures,
+  AutonomyLadder,
+  DecisionTrace,
+  FollowsAndKnows,
+  HealthPill,
+  VersionPanel,
+  WhereItSits,
+} from "@/components/aria/agent-detail";
 import { useApp } from "@/lib/app-state";
 import { seo } from "@/lib/seo";
 
@@ -49,30 +58,41 @@ function AgentDetail() {
   const agent = TEAMMATES.find((t) => t.id === id)!;
   const { role, agents, setRun, lowerAutonomy, requestRaise, requests, decisions } = useApp();
   const state = agents[id]!;
+  const ws = workspaceOf(id);
   const level = AUTONOMY.indexOf(state.autonomy);
   const lower = AUTONOMY[level - 1];
   const higher = AUTONOMY[level + 1];
-  const pending = requests.find(
+  const pending = [...requests, ...APPROVALS].find(
     (r) =>
       r.subject === agent.name &&
       r.kind === "Autonomy change" &&
       (decisions[r.id] ?? r.status) === "Awaiting review",
   );
+  const wsId = ws?.id === "rcm" || ws?.id === "telecom" ? ws.id : undefined;
+  const profile = profileFor(id, agent.name, agent.version, wsId);
+  const { health, reasons } = agentHealth(agent, state.run);
   const canControl = CAN_CONTROL.includes(role);
   const stopped = state.run === "Stopped";
   const isSuper = role === "superadmin";
-  const ws = workspaceOf(id);
   const live = agent.stage === "Canary" || agent.stage === "Production";
 
   return (
     <div key={id}>
+      <nav className="flex items-center gap-1 px-8 pt-6 text-sm text-muted-foreground" aria-label="Breadcrumb">
+        <Link to="/agents" className="hover:text-foreground hover:underline">
+          Active agents
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <span className="text-foreground">{agent.name}</span>
+      </nav>
       <PageHeader
         eyebrow={`Agent Space · ${ws?.name ?? ""}`}
         title={agent.name}
-        desc={agent.role ? `${agent.role} · ${agent.outcome}` : agent.outcome}
+        desc={`${agent.role ? `${agent.role} · ` : ""}${agent.outcome}. Owner ${profile.owner}${profile.persona ? ` · speaks to customers as ${profile.persona}` : ""}.`}
         leading={<AgentAvatar t={agent} size={60} className="rounded-xl" />}
         actions={
           <>
+            {live && <HealthPill health={health} reasons={reasons} />}
             <RunPill run={state.run} />
             <StageBadge stage={agent.stage} />
             <Pill>{state.autonomy}</Pill>
@@ -83,24 +103,7 @@ function AgentDetail() {
       />
       <div className="space-y-6 p-8">
         {live ? (
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Stat
-              label="Decisions (7 days)"
-              value={agent.sample.decisions.toLocaleString()}
-              sub="Sample data"
-            />
-            <Stat
-              label="Escalated to a person"
-              value={`${agent.sample.escalated}%`}
-              sub="Sample data"
-            />
-            <Stat
-              label="Agrees with specialists"
-              value={`${agent.sample.agreement}%`}
-              sub="Sample data"
-            />
-            <Stat label="Guardrail blocks" value={agent.sample.blocks} sub="Sample data · 06" />
-          </div>
+          <AgentFigures agent={agent} holds={profile.holds} />
         ) : (
           <p className="text-sm text-muted-foreground">
             Not live yet ({agent.stage}). Health figures appear once it reaches canary. See{" "}
@@ -111,8 +114,13 @@ function AgentDetail() {
           </p>
         )}
 
+        {live && <DecisionTrace agent={agent} decisions={profile.decisions} />}
+
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <AutonomyLadder agent={agent} current={state.autonomy} pending={pending} history={profile.autonomy} />
         <Panel
           title="Controls"
+          className="h-full"
           action={
             !canControl && (
               <span className="text-xs text-muted-foreground">
@@ -121,7 +129,7 @@ function AgentDetail() {
             )
           }
         >
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-5">
             <div className="space-y-2">
               <div className="text-xs font-medium text-muted-foreground">Run</div>
               {state.run === "Running" ? (
@@ -241,14 +249,13 @@ function AgentDetail() {
           </div>
         </Panel>
 
-        <PlannedSection
-          purpose="Still to design on this page."
-          planned={[
-            "Decisions with their full trace (rules applied, sources, checkpoints)",
-            "Workflow: the agent and its Taskmates, read-only",
-            "Configuration and versions, read-only",
-          ]}
-        />
+        </div>
+
+        <WhereItSits agentId={id} />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <FollowsAndKnows agentId={id} persona={profile.persona} />
+          <VersionPanel profile={profile} agent={agent} />
+        </div>
       </div>
     </div>
   );
