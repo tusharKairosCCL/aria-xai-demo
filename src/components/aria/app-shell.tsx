@@ -74,7 +74,7 @@ const DEMO_GUIDE_URL = `${import.meta.env.BASE_URL}demo-guide/index.html`;
 const MOBILE_PATHS = ["/control-centre"];
 const REVISED = [
   "/control-centre",
-  "/control-centre/approvals","/control-centre/rules","/control-centre/policies",
+  "/control-centre/approvals","/control-centre/rules","/control-centre/policies","/control-centre/sentinel",
   "/agents",
   "/agents/core/cognitive-core",
   "/agents/core/motivation-engine",
