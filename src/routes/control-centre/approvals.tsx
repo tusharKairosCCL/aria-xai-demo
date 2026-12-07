@@ -52,6 +52,7 @@ const KINDS: ApprovalKind[] = [
   "Autonomy change",
   "Persona script",
   "Knowledge source",
+  "Integration",
 ];
 
 export const Route = createFileRoute("/control-centre/approvals")({

@@ -476,7 +476,8 @@ export type ApprovalKind =
   | "Policy change"
   | "Autonomy change"
   | "Persona script"
-  | "Knowledge source";
+  | "Knowledge source"
+  | "Integration";
 export type ApprovalStatus =
   "Awaiting review" | "Changes requested" | "Approved" | "Approved for canary" | "Rejected";
 export type Approval = {
