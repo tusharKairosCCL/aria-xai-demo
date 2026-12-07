@@ -668,7 +668,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Popover>
               <Tip
                 side="bottom"
-                label="Demo guide"
+                label="Guide"
                 desc="Annotated walkthrough of every screen. Opens in a new tab."
               >
                 <a
@@ -679,7 +679,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <BookOpenText className="h-4 w-4 text-primary" />
                   <span className="hidden lg:inline xl:hidden">Guide</span>
-                  <span className="hidden xl:inline">Demo guide</span>
+                  <span className="hidden xl:inline">Guide</span>
                 </a>
               </Tip>
               <DropdownMenu>
