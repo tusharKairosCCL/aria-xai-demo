@@ -54,6 +54,7 @@ const KINDS: ApprovalKind[] = [
   "Knowledge source",
   "Integration",
   "Role change",
+  "Platform setting",
 ];
 
 export const Route = createFileRoute("/control-centre/approvals")({

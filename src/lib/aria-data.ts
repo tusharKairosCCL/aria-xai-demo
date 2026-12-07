@@ -478,7 +478,8 @@ export type ApprovalKind =
   | "Persona script"
   | "Knowledge source"
   | "Integration"
-  | "Role change";
+  | "Role change"
+  | "Platform setting";
 export type ApprovalStatus =
   "Awaiting review" | "Changes requested" | "Approved" | "Approved for canary" | "Rejected";
 export type Approval = {
