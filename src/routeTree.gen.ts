@@ -14,6 +14,7 @@ import { Route as AgentsIndexRouteImport } from './routes/agents/index'
 import { Route as AgentsAgentIdRouteImport } from './routes/agents/$agentId'
 import { Route as ControlCentreIndexRouteImport } from './routes/control-centre/index'
 import { Route as ControlCentreSectionRouteImport } from './routes/control-centre/$section'
+import { Route as ControlCentreAnalyticsRouteImport } from './routes/control-centre/analytics'
 import { Route as ControlCentreApprovalsRouteImport } from './routes/control-centre/approvals'
 import { Route as ControlCentreAuditRouteImport } from './routes/control-centre/audit'
 import { Route as ControlCentreDeploymentRouteImport } from './routes/control-centre/deployment'
@@ -49,6 +50,11 @@ const ControlCentreIndexRoute = ControlCentreIndexRouteImport.update({
 const ControlCentreSectionRoute = ControlCentreSectionRouteImport.update({
   id: '/control-centre/$section',
   path: '/control-centre/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ControlCentreAnalyticsRoute = ControlCentreAnalyticsRouteImport.update({
+  id: '/control-centre/analytics',
+  path: '/control-centre/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ControlCentreApprovalsRoute = ControlCentreApprovalsRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/deployment': typeof ControlCentreDeploymentRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/deployment': typeof ControlCentreDeploymentRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
+  '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/deployment': typeof ControlCentreDeploymentRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents/$agentId'
     | '/control-centre/$section'
+    | '/control-centre/analytics'
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/deployment'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents/$agentId'
     | '/control-centre/$section'
+    | '/control-centre/analytics'
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/deployment'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents/$agentId'
     | '/control-centre/$section'
+    | '/control-centre/analytics'
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/deployment'
@@ -225,6 +237,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsAgentIdRoute: typeof AgentsAgentIdRoute
   ControlCentreSectionRoute: typeof ControlCentreSectionRoute
+  ControlCentreAnalyticsRoute: typeof ControlCentreAnalyticsRoute
   ControlCentreApprovalsRoute: typeof ControlCentreApprovalsRoute
   ControlCentreAuditRoute: typeof ControlCentreAuditRoute
   ControlCentreDeploymentRoute: typeof ControlCentreDeploymentRoute
@@ -275,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/control-centre/$section'
       fullPath: '/control-centre/$section'
       preLoaderRoute: typeof ControlCentreSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/control-centre/analytics': {
+      id: '/control-centre/analytics'
+      path: '/control-centre/analytics'
+      fullPath: '/control-centre/analytics'
+      preLoaderRoute: typeof ControlCentreAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/control-centre/approvals': {
@@ -361,6 +381,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsAgentIdRoute: AgentsAgentIdRoute,
   ControlCentreSectionRoute: ControlCentreSectionRoute,
+  ControlCentreAnalyticsRoute: ControlCentreAnalyticsRoute,
   ControlCentreApprovalsRoute: ControlCentreApprovalsRoute,
   ControlCentreAuditRoute: ControlCentreAuditRoute,
   ControlCentreDeploymentRoute: ControlCentreDeploymentRoute,
