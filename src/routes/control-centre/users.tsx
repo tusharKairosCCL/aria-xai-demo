@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, Check, Clock, KeyRound, Mail, Minus, Search, ShieldCheck, UserPlus, X } from "lucide-react";
+import { AlertTriangle, Check, Clock, KeyRound, Mail, Minus, Plus, Search, ShieldCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/aria/tip";
 import { PageHeader, SampleTag } from "@/components/aria/ui";
 import { useApp } from "@/lib/app-state";
 import { APPROVER_POOL } from "@/lib/policies-data";
+import { RoleBuilder, type CustomRole } from "@/components/aria/role-builder";
 import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
@@ -106,8 +107,15 @@ const SUPPORT: { who: string; ws: "rcm" | "telecom"; why: string; until: string;
 ];
 
 function UsersPage() {
-  const { workspace, role } = useApp();
+  const { workspace, role, submitRequest, decisions } = useApp();
   const base = useMemo(buildPeople, []);
+  const [custom, setCustom] = useState<CustomRole[]>([]);
+  const [building, setBuilding] = useState(false);
+  const [viewRole, setViewRole] = useState<string | null>(null);
+  const roleStatus = (r: CustomRole) => {
+    const d = decisions[r.approval];
+    return d === "Approved" || d === "Approved for canary" ? "Active" : d === "Rejected" || d === "Changes requested" ? "Sent back" : "In review";
+  };
   const [people, setPeople] = useState(base);
   const [q, setQ] = useState("");
   const [roleF, setRoleF] = useState<"all" | RoleName>("all");
@@ -147,9 +155,18 @@ function UsersPage() {
         </section>
 
         <section className="card-shadow overflow-hidden rounded-xl border bg-card">
-          <div className="border-b px-5 py-3">
-            <h3 className="text-[15px] font-semibold">What each role can do</h3>
-            <p className="text-xs text-muted-foreground">The same everywhere in Aria. Nobody approves their own change.</p>
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b px-5 py-3">
+            <div>
+              <h3 className="text-[15px] font-semibold">What each role can do</h3>
+              <p className="text-xs text-muted-foreground">The same everywhere in Aria. Nobody approves their own change.</p>
+            </div>
+            <Tip label="Add a new role" desc={isSuper ? "Build a role from these capabilities; Compliance approves it" : "Only a Super Admin adds roles"}>
+              <span>
+                <Button size="sm" variant="outline" disabled={!isSuper} onClick={() => setBuilding(true)}>
+                  <Plus className="mr-1.5 h-4 w-4" /> Add new role
+                </Button>
+              </span>
+            </Tip>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm">
@@ -164,6 +181,19 @@ function UsersPage() {
                       <span className="block text-[10.5px] font-normal tabular-nums">{scoped.filter((p) => p.role === r).length} people</span>
                     </th>
                   ))}
+                  {custom.map((r) => {
+                    const st = roleStatus(r);
+                    return (
+                      <th key={r.name} className="bg-violet-50/60 px-2 py-2 text-center font-medium dark:bg-violet-950/20">
+                        <button onClick={() => setViewRole(r.name)} className="text-violet-700 hover:underline dark:text-violet-300">
+                          {r.name}
+                        </button>
+                        <span className={cn("mx-auto mt-0.5 block w-fit rounded-full px-1.5 text-[10px] font-semibold", st === "Active" ? "bg-teal-soft text-teal" : st === "Sent back" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>
+                          {st}
+                        </span>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -181,6 +211,11 @@ function UsersPage() {
                         ) : (
                           <Minus className="mx-auto h-4 w-4 text-muted-foreground/40" />
                         )}
+                      </td>
+                    ))}
+                    {custom.map((r) => (
+                      <td key={r.name} className="bg-violet-50/40 px-2 py-2 text-center dark:bg-violet-950/10">
+                        {r.caps.includes(c.label) ? <Check className="mx-auto h-4 w-4 text-violet-600" /> : <Minus className="mx-auto h-4 w-4 text-muted-foreground/40" />}
                       </td>
                     ))}
                   </tr>
@@ -335,6 +370,7 @@ function UsersPage() {
           key={person.id}
           p={person}
           canEdit={isSuper}
+          customRoles={custom.filter((r) => roleStatus(r) === "Active")}
           onClose={() => setSel(null)}
           onChange={(patch, msg) => {
             setPeople((all) => all.map((x) => (x.id === person.id ? { ...x, ...patch } : x)));
@@ -342,6 +378,70 @@ function UsersPage() {
           }}
         />
       )}
+      {building && (
+        <RoleBuilder
+          caps={CAPS.map((c) => ({ label: c.label, who: c.who as Record<string, "yes" | "override" | undefined> }))}
+          templates={ROLE_ORDER.filter((r) => r !== "Super Admin")}
+          taken={[...ROLE_ORDER, ...custom.map((c) => c.name)]}
+          onClose={() => setBuilding(false)}
+          onSubmit={(r, note) => {
+            const id = submitRequest({
+              kind: "Role change",
+              title: `New role · ${r.name}`,
+              subject: `Role ${r.name}`,
+              workspace: r.ws[0] ?? "rcm",
+              author: "Nadia Shah",
+              assignee: "Linda Tran",
+              submitted: "Just now",
+              status: "Awaiting review",
+              risk: r.caps.length > 4 ? "High" : "Medium",
+              basis: note,
+              impact: `${r.caps.length} capabilities in ${r.ws.map((w) => (w === "rcm" ? "Healtheon" : "Octel")).join(" and ")}`,
+              diff: r.caps.map((c) => ({ t: "+" as const, s: c })),
+            });
+            setCustom((all) => [...all, { ...r, approval: id }]);
+            return id;
+          }}
+        />
+      )}
+      {viewRole && (() => {
+        const r = custom.find((x) => x.name === viewRole);
+        if (!r) return null;
+        const st = roleStatus(r);
+        return (
+          <aside className="fixed bottom-0 right-0 top-16 z-40 w-[420px] max-w-full overflow-y-auto border-l bg-card shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b px-5 py-4">
+              <div>
+                <div className="text-xs text-violet-700">Custom role</div>
+                <h3 className="text-[16px] font-semibold">{r.name}</h3>
+                <p className="text-xs text-muted-foreground">{r.desc || "No description"}</p>
+              </div>
+              <button onClick={() => setViewRole(null)} aria-label="Close" className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5 text-sm">
+              <p className={cn("rounded-lg px-3 py-2 text-xs", st === "Active" ? "bg-teal-soft text-teal" : st === "Sent back" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800")}>
+                {st === "Active" ? "Approved. You can now give this role to people." : st === "Sent back" ? "Sent back by Compliance. Change it and submit again." : "Waiting for Linda Tran (Compliance). It can't be given to anyone yet."}{" "}
+                <Link to="/control-centre/approvals" search={{ reviewId: r.approval }} className="font-medium underline">
+                  {r.approval}
+                </Link>
+              </p>
+              <Block t="Can do">
+                <ul className="space-y-1">
+                  {r.caps.map((c) => (
+                    <li key={c} className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-violet-600" /> {c}
+                    </li>
+                  ))}
+                </ul>
+              </Block>
+              <Block t="Workspaces">{r.ws.map((w) => (w === "rcm" ? "Healtheon" : "Octel")).join(", ")}</Block>
+              <Block t="People">{st === "Active" ? `${people.filter((x) => x.role === (r.name as RoleName)).length} people. Assign it from a person’s page.` : "None until approved."}</Block>
+            </div>
+          </aside>
+        );
+      })()}
       {inviting && (
         <Invite
           onClose={() => setInviting(false)}
@@ -366,9 +466,23 @@ function Tile({ l, v, d, amber }: { l: string; v: string; d: string; amber?: boo
   );
 }
 
-function PersonDetail({ p, canEdit, onClose, onChange }: { p: Person; canEdit: boolean; onClose: () => void; onChange: (patch: Partial<Person>, msg: string) => void }) {
+function PersonDetail({
+  p,
+  canEdit,
+  onClose,
+  onChange,
+  customRoles,
+}: {
+  p: Person;
+  canEdit: boolean;
+  onClose: () => void;
+  onChange: (patch: Partial<Person>, msg: string) => void;
+  customRoles: { name: string; caps: string[] }[];
+}) {
   const duties = APPROVER_POOL.filter((a) => a.people.includes(p.name));
-  const [role, setRole] = useState(p.role);
+  const [role, setRole] = useState<string>(p.role);
+  const customOf = (r: string) => customRoles.find((c) => c.name === r);
+  const capsFor = (r: string) => (customOf(r) ? CAPS.filter((c) => customOf(r)!.caps.includes(c.label)) : CAPS.filter((c) => c.who[r as RoleName]));
   return (
     <aside className="fixed bottom-0 right-0 top-16 z-40 w-[420px] max-w-full overflow-y-auto border-l bg-card shadow-2xl">
       <div className="flex items-start justify-between gap-2 border-b px-5 py-4">
@@ -385,24 +499,31 @@ function PersonDetail({ p, canEdit, onClose, onChange }: { p: Person; canEdit: b
       </div>
       <div className="space-y-4 p-5 text-sm">
         <Block t="Role">
-          <select value={role} disabled={!canEdit || p.role === "Super Admin"} onChange={(e) => setRole(e.target.value as RoleName)} className="w-full rounded-md border bg-background px-3 py-1.5">
+          <select value={role} disabled={!canEdit || p.role === "Super Admin"} onChange={(e) => setRole(e.target.value)} className="w-full rounded-md border bg-background px-3 py-1.5">
             {ROLE_ORDER.filter((r) => (p.ws === "kairos" ? r === "Super Admin" || r === "Solution Engineer" : r !== "Super Admin" && r !== "Solution Engineer")).map((r) => (
               <option key={r}>{r}</option>
             ))}
+            {p.ws !== "kairos" && customRoles.length > 0 && (
+              <optgroup label="Custom roles">
+                {customRoles.map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
-          <p className="mt-1 text-xs text-muted-foreground">{ROLE_NOTE[role]}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{ROLE_NOTE[role as RoleName] ?? "Custom role"}</p>
           {role !== p.role && (
-            <Button size="sm" className="mt-2" onClick={() => onChange({ role }, `${p.name} is now ${role}`)}>
+            <Button size="sm" className="mt-2" onClick={() => onChange({ role: role as RoleName }, `${p.name} is now ${role}`)}>
               Save role
             </Button>
           )}
         </Block>
         <Block t="Can do">
           <ul className="space-y-1">
-            {CAPS.filter((c) => c.who[p.role]).map((c) => (
+            {capsFor(p.role).map((c) => (
               <li key={c.label} className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-teal" /> {c.label}
-                {c.who[p.role] === "override" && <span className="text-[10.5px] text-amber-700">override</span>}
+                {!customOf(p.role) && c.who[p.role] === "override" && <span className="text-[10.5px] text-amber-700">override</span>}
               </li>
             ))}
           </ul>
