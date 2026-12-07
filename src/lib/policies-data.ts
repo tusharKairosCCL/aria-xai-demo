@@ -11,7 +11,7 @@ export type Policy = {
   ws: "rcm" | "telecom";
   action: string;
   key: string;
-  when?: string;
+  when?: string | undefined;
   plain: string;
   tier: Tier;
   agents: string[];
@@ -182,4 +182,89 @@ export function policyYaml(p: Policy) {
     `approved_by: ${p.approvedBy}`,
   ];
   return lines.join("\n");
+}
+
+/** Documents a policy change can cite. */
+export const POLICY_SOURCES: Record<"rcm" | "telecom", { doc: string; where: string }[]> = {
+  rcm: [
+    { doc: "Halden revenue cycle policy RC-4", where: "Claim review limits, rev. Nov 2026" },
+    { doc: "Halden revenue cycle policy RC-1", where: "Eligibility, section 3" },
+    { doc: "Halden privacy policy P-7", where: "Disclosures to third parties" },
+    { doc: "Compliance committee minutes", where: "Meeting of 28 Nov 2026" },
+  ],
+  telecom: [
+    { doc: "Velora pricing policy, Dec 2026", where: "Discount bands, page 3" },
+    { doc: "Velora retention policy v7", where: "Credits and goodwill" },
+    { doc: "Velora privacy policy", where: "Account access" },
+  ],
+};
+
+/** People who can approve each kind of held action. */
+export const APPROVER_POOL: { role: string; ws: "rcm" | "telecom"; people: string[]; on: string[] }[] = [
+  { role: "Eligibility specialist", ws: "rcm", people: ["Priya Nair", "Tom Alvarez", "Grace Kim", "Owen Price"], on: ["POL-H2"] },
+  { role: "Prior-auth specialist", ws: "rcm", people: ["Maria Lopez", "Dev Shah", "Hannah Cole"], on: ["POL-H4"] },
+  { role: "Billing lead", ws: "rcm", people: ["Sam Okafor"], on: ["POL-H6", "POL-H7"] },
+  { role: "Appeals specialist", ws: "rcm", people: ["Rita Feld", "Jon Mercer"], on: ["POL-H8"] },
+  { role: "Retail supervisor", ws: "telecom", people: ["Ryan Brooks", "Ana Silva", "Ben Ortiz", "Lena Fox", "Kofi Mensah", "Ivy Chen"], on: ["POL-T2"] },
+  { role: "Billing desk", ws: "telecom", people: ["Nora Hale", "Raj Patel", "Eli Moss", "Zoe Grant", "Leo Park"], on: ["POL-T6"] },
+];
+
+/** Median time from hold to decision, last 7 days, against the policy's target (minutes). */
+export const REVIEW_TIMES: { id: string; median: number; target: number }[] = [
+  { id: "POL-H2", median: 14, target: 60 },
+  { id: "POL-H4", median: 25, target: 120 },
+  { id: "POL-H6", median: 104, target: 120 },
+  { id: "POL-H7", median: 190, target: 240 },
+  { id: "POL-H8", median: 1320, target: 1440 },
+  { id: "POL-T2", median: 20, target: 30 },
+  { id: "POL-T6", median: 38, target: 60 },
+];
+
+/** A single numeric limit in a policy's condition, if it has one. */
+export function limitOf(p: Policy) {
+  const m = p.when?.match(/^([\w.]+)\s*(<=|>=|<|>)\s*(\d+)$/);
+  return m ? { field: m[1]!, op: m[2]!, value: Number(m[3]) } : undefined;
+}
+
+export type PolicyDraft = { tier: Tier; limit?: number | undefined; approver: string; respond: string; fallback: string };
+
+export function applyDraft(p: Policy, d: PolicyDraft): Policy {
+  const lim = limitOf(p);
+  return {
+    ...p,
+    tier: d.tier,
+    approver: d.tier === "Low" ? "None needed" : d.tier === "Never" ? "Not allowed" : d.approver,
+    respond: d.tier === "Medium" || d.tier === "High" ? d.respond : "–",
+    fallback: d.fallback,
+    when: lim && d.limit !== undefined ? `${lim.field} ${lim.op} ${d.limit}` : p.when,
+  };
+}
+
+/** Simulated replay of last week's actions under the draft. */
+export function replayPolicy(p: Policy, next: Policy, levels: Autonomy[]) {
+  // Volume is split evenly across the agents the policy applies to, each at its own autonomy level.
+  const fate = (pol: Policy, vol: number) => {
+    let held = 0;
+    let runs = 0;
+    let blocked = 0;
+    const each = vol / Math.max(levels.length, 1);
+    for (const lvl of levels) {
+      const c = cellFor(pol.tier, lvl);
+      if (c === "Waits") held += each;
+      else if (c === "Never") blocked += each;
+      else runs += each;
+    }
+    return { held: Math.round(held), runs: Math.round(runs), blocked: Math.round(blocked) };
+  };
+  // A changed limit changes how many actions fall under the policy at all.
+  const a = limitOf(p);
+  const b = limitOf(next);
+  let vol = p.volume;
+  if (a && b && a.value !== b.value) {
+    const ratio = a.value / b.value;
+    vol = Math.round(p.volume * (a.op.startsWith(">") ? Math.pow(ratio, 1.3) : Math.pow(1 / ratio, 0.8)));
+  }
+  const before = fate(p, p.volume);
+  const after = fate(next, vol);
+  return { before, after, volBefore: p.volume, volAfter: vol };
 }
