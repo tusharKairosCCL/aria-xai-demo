@@ -23,6 +23,8 @@ const TIER_STYLE: Record<Tier, string> = {
   High: "bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300",
   Never: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300",
 };
+/** Solid, well-separated colors for the tier mix bar and its legend. */
+const TIER_SOLID: Record<Tier, string> = { Low: "#0d9488", Medium: "#f59e0b", High: "#ea580c", Never: "#dc2626" };
 const CELL: Record<Cell, { label: string; cls: string; icon: typeof Check }> = {
   Suggests: { label: "Suggests", cls: "bg-muted text-muted-foreground", icon: Eye },
   Runs: { label: "Runs", cls: "bg-teal-soft text-teal", icon: Check },
@@ -64,11 +66,19 @@ function PoliciesPage() {
           <div className="px-5 py-3.5">
             <div className="text-xs text-muted-foreground">Policies</div>
             <div className="text-2xl font-semibold tabular-nums">{policies.length}</div>
-            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full">
+            <div className="mt-1.5 flex h-2.5 gap-[2px] overflow-hidden rounded-full">
               {(["Low", "Medium", "High", "Never"] as Tier[]).map((t) => (
                 <Tip key={t} label={`${t}: ${byTier(t)}`} desc={TIER_INFO[t].rule}>
-                  <span className={cn("h-full", TIER_STYLE[t].split(" ")[0])} style={{ width: `${(byTier(t) / policies.length) * 100}%` }} />
+                  <span className="h-full" style={{ width: `${(byTier(t) / policies.length) * 100}%`, background: TIER_SOLID[t] }} />
                 </Tip>
+              ))}
+            </div>
+            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+              {(["Low", "Medium", "High", "Never"] as Tier[]).map((t) => (
+                <span key={t} className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-sm" style={{ background: TIER_SOLID[t] }} />
+                  {t} <span className="tabular-nums text-foreground">{byTier(t)}</span>
+                </span>
               ))}
             </div>
           </div>
