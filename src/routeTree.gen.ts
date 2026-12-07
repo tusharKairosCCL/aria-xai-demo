@@ -17,6 +17,7 @@ import { Route as ControlCentreSectionRouteImport } from './routes/control-centr
 import { Route as ControlCentreApprovalsRouteImport } from './routes/control-centre/approvals'
 import { Route as ControlCentreAuditRouteImport } from './routes/control-centre/audit'
 import { Route as ControlCentreIntegrationsRouteImport } from './routes/control-centre/integrations'
+import { Route as ControlCentreOrganisationRouteImport } from './routes/control-centre/organisation'
 import { Route as ControlCentrePoliciesRouteImport } from './routes/control-centre/policies'
 import { Route as ControlCentreReleasesRouteImport } from './routes/control-centre/releases'
 import { Route as ControlCentreRulesRouteImport } from './routes/control-centre/rules'
@@ -64,6 +65,12 @@ const ControlCentreIntegrationsRoute =
     path: '/control-centre/integrations',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ControlCentreOrganisationRoute =
+  ControlCentreOrganisationRouteImport.update({
+    id: '/control-centre/organisation',
+    path: '/control-centre/organisation',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ControlCentrePoliciesRoute = ControlCentrePoliciesRouteImport.update({
   id: '/control-centre/policies',
   path: '/control-centre/policies',
@@ -97,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/integrations': typeof ControlCentreIntegrationsRoute
+  '/control-centre/organisation': typeof ControlCentreOrganisationRoute
   '/control-centre/policies': typeof ControlCentrePoliciesRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
   '/control-centre/rules': typeof ControlCentreRulesRoute
@@ -112,6 +120,7 @@ export interface FileRoutesByTo {
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/integrations': typeof ControlCentreIntegrationsRoute
+  '/control-centre/organisation': typeof ControlCentreOrganisationRoute
   '/control-centre/policies': typeof ControlCentrePoliciesRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
   '/control-centre/rules': typeof ControlCentreRulesRoute
@@ -128,6 +137,7 @@ export interface FileRoutesById {
   '/control-centre/approvals': typeof ControlCentreApprovalsRoute
   '/control-centre/audit': typeof ControlCentreAuditRoute
   '/control-centre/integrations': typeof ControlCentreIntegrationsRoute
+  '/control-centre/organisation': typeof ControlCentreOrganisationRoute
   '/control-centre/policies': typeof ControlCentrePoliciesRoute
   '/control-centre/releases': typeof ControlCentreReleasesRoute
   '/control-centre/rules': typeof ControlCentreRulesRoute
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/integrations'
+    | '/control-centre/organisation'
     | '/control-centre/policies'
     | '/control-centre/releases'
     | '/control-centre/rules'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/integrations'
+    | '/control-centre/organisation'
     | '/control-centre/policies'
     | '/control-centre/releases'
     | '/control-centre/rules'
@@ -175,6 +187,7 @@ export interface FileRouteTypes {
     | '/control-centre/approvals'
     | '/control-centre/audit'
     | '/control-centre/integrations'
+    | '/control-centre/organisation'
     | '/control-centre/policies'
     | '/control-centre/releases'
     | '/control-centre/rules'
@@ -191,6 +204,7 @@ export interface RootRouteChildren {
   ControlCentreApprovalsRoute: typeof ControlCentreApprovalsRoute
   ControlCentreAuditRoute: typeof ControlCentreAuditRoute
   ControlCentreIntegrationsRoute: typeof ControlCentreIntegrationsRoute
+  ControlCentreOrganisationRoute: typeof ControlCentreOrganisationRoute
   ControlCentrePoliciesRoute: typeof ControlCentrePoliciesRoute
   ControlCentreReleasesRoute: typeof ControlCentreReleasesRoute
   ControlCentreRulesRoute: typeof ControlCentreRulesRoute
@@ -258,6 +272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ControlCentreIntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/control-centre/organisation': {
+      id: '/control-centre/organisation'
+      path: '/control-centre/organisation'
+      fullPath: '/control-centre/organisation'
+      preLoaderRoute: typeof ControlCentreOrganisationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/control-centre/policies': {
       id: '/control-centre/policies'
       path: '/control-centre/policies'
@@ -303,6 +324,7 @@ const rootRouteChildren: RootRouteChildren = {
   ControlCentreApprovalsRoute: ControlCentreApprovalsRoute,
   ControlCentreAuditRoute: ControlCentreAuditRoute,
   ControlCentreIntegrationsRoute: ControlCentreIntegrationsRoute,
+  ControlCentreOrganisationRoute: ControlCentreOrganisationRoute,
   ControlCentrePoliciesRoute: ControlCentrePoliciesRoute,
   ControlCentreReleasesRoute: ControlCentreReleasesRoute,
   ControlCentreRulesRoute: ControlCentreRulesRoute,
