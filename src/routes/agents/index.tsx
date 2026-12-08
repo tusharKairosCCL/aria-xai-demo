@@ -292,7 +292,7 @@ function AgentRow({
         label={autonomy}
         desc={
           raise
-            ? `Raise to ${AUTONOMY[level + 1]} awaiting approval (${raise.id})`
+            ? `Raise to ${AUTONOMY[level + 1]} mode awaiting approval (${raise.id})`
             : `Level ${level + 1} of ${AUTONOMY.length}`
         }
       >

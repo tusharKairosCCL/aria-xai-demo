@@ -61,7 +61,7 @@ const CHANGES: Change[] = [
   },
   {
     who: "Carlos Reyes",
-    what: "requested a raise for Eva, Copilot to Bounded Autopilot (AP-2035)",
+    what: "requested a raise for Eva, Copilot to Autonomous mode (AP-2035)",
     ws: "rcm",
     when: "10:05",
     to: "/control-centre/approvals",

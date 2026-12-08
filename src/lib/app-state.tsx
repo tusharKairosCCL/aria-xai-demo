@@ -97,7 +97,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         risk: "High",
         basis: `Requested by ${me} from Agent Space`,
         impact:
-          next === "Bounded Autopilot"
+          next === "Autonomous"
             ? "Acts on its own when every check passes; escalates otherwise"
             : `Agent moves to ${next}`,
         diff: [

@@ -180,26 +180,26 @@ function AgentDetail() {
                   disabled={!canControl || !lower}
                   onClick={() => {
                     lowerAutonomy(id);
-                    toast.warning(`${agent.name} lowered to ${lower} (simulated)`);
+                    toast.warning(`${agent.name} lowered to ${lower} mode (simulated)`);
                   }}
                 >
-                  <ArrowDown className="h-4 w-4" /> {lower ? `Lower to ${lower}` : "Lowest level"}
+                  <ArrowDown className="h-4 w-4" /> {lower ? `Lower to ${lower} mode` : "Lowest level"}
                 </Button>
                 <Button
                   variant="outline"
                   disabled={!canControl || !higher || !!pending}
                   onClick={() => {
                     const req = requestRaise(id);
-                    if (req) toast.success(`${req}: raise to ${higher} sent to Approvals`);
+                    if (req) toast.success(`${req}: raise to ${higher} mode sent to Approvals`);
                   }}
                 >
-                  <ArrowUp className="h-4 w-4" /> {higher ? `Request ${higher}` : "Highest level"}
+                  <ArrowUp className="h-4 w-4" /> {higher ? `Request ${higher} mode` : "Highest level"}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {pending ? (
                   <>
-                    Raise to {pending.diff.find((d) => d.t === "+")?.s.replace("autonomy: ", "")} is
+                    Raise to {pending.diff.find((d) => d.t === "+")?.s.replace("autonomy: ", "")} mode is
                     waiting in{" "}
                     <Link
                       to="/control-centre/approvals"

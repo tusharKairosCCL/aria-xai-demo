@@ -97,7 +97,7 @@ export const LIFECYCLE = [
 export type Stage = (typeof LIFECYCLE)[number];
 
 /** Adoption stages, lowest autonomy first. */
-export const AUTONOMY = ["Shadow", "Copilot", "Bounded Autopilot", "Teammate"] as const;
+export const AUTONOMY = ["Shadow", "Copilot", "Autonomous"] as const;
 export type Autonomy = (typeof AUTONOMY)[number];
 
 export type Teammate = {
@@ -570,7 +570,7 @@ export const APPROVALS: Approval[] = [
   {
     id: "AP-2035",
     kind: "Autonomy change",
-    title: "Eva · Copilot → Bounded Autopilot",
+    title: "Eva · Copilot → Autonomous",
     subject: "Eva",
     workspace: "rcm",
     author: "Carlos Reyes",
@@ -582,7 +582,7 @@ export const APPROVALS: Approval[] = [
     impact: "Acts on its own when every check passes; escalates otherwise",
     diff: [
       { t: "-", s: "autonomy: Copilot" },
-      { t: "+", s: "autonomy: Bounded Autopilot" },
+      { t: "+", s: "autonomy: Autonomous" },
       { t: " ", s: "checkpoints: unchanged" },
     ],
   },

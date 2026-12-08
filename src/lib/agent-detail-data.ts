@@ -42,7 +42,7 @@ export const PROFILES: Record<string, Profile> = {
       { v: "2.1.0", date: "Aug 18", what: "First production release", stage: "Production" },
     ],
     autonomy: [
-      { date: "Nov 27", change: "Raise to Bounded Autopilot requested", by: "Carlos Reyes", ref: "AP-2035" },
+      { date: "Nov 27", change: "Raise to Autonomous mode requested", by: "Carlos Reyes", ref: "AP-2035" },
       { date: "Sep 2", change: "Shadow → Copilot", by: "Dr. Michael Grant", ref: "AP-1820" },
       { date: "Aug 18", change: "Started in Shadow", by: "Kairos engineering" },
     ],

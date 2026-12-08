@@ -285,7 +285,7 @@ export function AutonomyLadder({
       {pending && (
         <div className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 dark:bg-amber-950/20">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium">Raise to {target} waiting for {pending.assignee}</span>
+            <span className="font-medium">Raise to {target} mode waiting for {pending.assignee}</span>
             <Link to="/control-centre/approvals" search={{ reviewId: pending.id }} className="text-primary hover:underline">
               {pending.id} in Approvals
             </Link>

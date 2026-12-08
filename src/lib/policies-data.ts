@@ -31,7 +31,7 @@ export type Policy = {
 
 export const TIER_INFO: Record<Tier, { label: string; rule: string; tone: string }> = {
   Low: { label: "Low", rule: "Runs on its own from Copilot up", tone: "teal" },
-  Medium: { label: "Medium", rule: "Waits for a person unless the agent is at Bounded Autopilot or above", tone: "amber" },
+  Medium: { label: "Medium", rule: "Waits for a person unless the agent is in Autonomous mode", tone: "amber" },
   High: { label: "High", rule: "Always waits for a person, at any autonomy level", tone: "orange" },
   Never: { label: "Never", rule: "Not allowed at any level; the Sentinel blocks it", tone: "red" },
 };
