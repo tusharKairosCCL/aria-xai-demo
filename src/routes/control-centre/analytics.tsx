@@ -86,7 +86,7 @@ function AnalyticsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Platform Analytics"
         desc="How agents are doing over time, and what it means for the business: volume, escalations, agreement with experts, and outcomes against the time before Aria."
         actions={

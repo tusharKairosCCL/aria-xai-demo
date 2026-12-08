@@ -274,7 +274,7 @@ function Profile() {
   const me = ROLES[role];
   const [tz, setTz] = useState("Pacific (Los Angeles)");
   const [fmt, setFmt] = useState("Dec 7, 2026 · 14:30");
-  const [startAt, setStartAt] = useState("Control Center · Overview");
+  const [startAt, setStartAt] = useState("Control Tower · Overview");
   const [defWs, setDefWs] = useState("Healtheon");
   return (
     <>
@@ -315,7 +315,7 @@ function Profile() {
       <Card title="Where Aria opens">
         <Row label="Start page">
           <select className={selectCls} value={startAt} onChange={(e) => { setStartAt(e.target.value); saved("Start page"); }}>
-            {["Control Center · Overview", "Control Center · Approvals", "Agent Space · Active agents"].map((o) => <option key={o}>{o}</option>)}
+            {["Control Tower · Overview", "Control Tower · Approvals", "Agent Space · Active agents"].map((o) => <option key={o}>{o}</option>)}
           </select>
         </Row>
         <Row label="Workspace" help="You can still switch in the top bar.">

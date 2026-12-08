@@ -191,7 +191,7 @@ function SentinelPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Governance Sentinel"
         desc="Respond to what the Sentinel finds: incidents, blocked data and the kill switch. What it watches is in Agent Space."
         actions={

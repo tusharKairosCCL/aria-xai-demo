@@ -134,7 +134,7 @@ function UsersPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Users & Access"
         desc="Who can do what. People sign in with their company login; roles decide what they can see, approve and control. Kairos support access is time-limited and logged."
         actions={

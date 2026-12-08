@@ -83,7 +83,7 @@ function InfraPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Infrastructure"
         desc="Where Aria runs: environments, the platform services behind every decision, the models it uses, and how it recovers. Kairos operates this; clients see it for assurance."
         actions={<SampleTag />}

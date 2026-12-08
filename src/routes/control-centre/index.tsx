@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/control-centre/")({
-  head: () => seo("Control Center", "Govern, review and release Aria agents."),
+  head: () => seo("Control Tower", "Govern, review and release Aria agents."),
   component: ControlOverview,
 });
 

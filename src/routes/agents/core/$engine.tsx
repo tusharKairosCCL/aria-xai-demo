@@ -13,7 +13,7 @@ import { AnthropomorphicInterfaceView } from "@/components/aria/anthropomorphic-
 import { AnthropomorphicPage } from "@/components/aria/persona-workbench";
 
 // Read-only views of the six Aria Synapse subsystems. All figures and entries are sample data.
-// Changes happen elsewhere: rules and policies in Control Center, everything through Approvals.
+// Changes happen elsewhere: rules and policies in Control Tower, everything through Approvals.
 
 type Row = { name: string; detail: string; scope: string; status: string };
 type Content = {
@@ -93,7 +93,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Center › Rules", to: "/control-centre/rules" },
+    changeIn: { label: "Control Tower › Rules", to: "/control-centre/rules" },
   },
   "motivation-engine": {
     purpose:
@@ -152,7 +152,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Center › Approvals", to: "/control-centre/approvals" },
+    changeIn: { label: "Control Tower › Approvals", to: "/control-centre/approvals" },
   },
   "knowledge-fabric": {
     purpose:
@@ -229,7 +229,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Center › Integrations & MCP", to: "/control-centre/integrations" },
+    changeIn: { label: "Control Tower › Integrations & MCP", to: "/control-centre/integrations" },
   },
   "swarm-orchestrator": {
     purpose:
@@ -397,7 +397,7 @@ const CONTENT: Record<string, Content> = {
         ],
       },
     ],
-    changeIn: { label: "Control Center › Governance Sentinel", to: "/control-centre/sentinel" },
+    changeIn: { label: "Control Tower › Governance Sentinel", to: "/control-centre/sentinel" },
   },
 };
 

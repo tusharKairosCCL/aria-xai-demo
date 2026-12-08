@@ -124,7 +124,7 @@ function Releases() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Releases"
         desc="Approved changes ship in releases: staged in Sandbox, tried on a slice of real work in canary, then rolled out to production. One step rolls back."
         actions={<SampleTag>Simulated deployments</SampleTag>}

@@ -167,7 +167,7 @@ function AgentDetail() {
                 {stopped
                   ? isSuper
                     ? "Stopped by the kill switch. As Super Admin you can restart it; the override is logged in the Audit Ledger."
-                    : "Stopped by the kill switch. Restarting is done from Control Center › Governance Sentinel."
+                    : "Stopped by the kill switch. Restarting is done from Control Tower › Governance Sentinel."
                   : "Takes effect straight away. Work in progress waits until you resume."}
               </p>
             </div>
@@ -229,7 +229,7 @@ function AgentDetail() {
                     <AlertDialogTitle>Stop {agent.name}?</AlertDialogTitle>
                     <AlertDialogDescription>
                       The agent stops at once and no further actions leave the platform. Work in
-                      progress is handed to people. Restarting needs Control Center › Governance
+                      progress is handed to people. Restarting needs Control Tower › Governance
                       Sentinel. This is a simulation.
                     </AlertDialogDescription>
                   </AlertDialogHeader>

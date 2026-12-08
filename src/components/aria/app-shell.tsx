@@ -340,7 +340,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         mobile && "h-full",
       )}
     >
-      <Tip label="ARIA" desc="Back to the Control Center Overview">
+      <Tip label="ARIA" desc="Back to the Control Tower Overview">
         <Link
           to="/control-centre"
           aria-label="Aria home"

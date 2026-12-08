@@ -3,7 +3,7 @@ import { PageHeader, PlannedSection } from "@/components/aria/ui";
 import { findControlSection } from "@/lib/nav";
 import { seo } from "@/lib/seo";
 
-// Control Center sections that are in the navigation but not designed yet.
+// Control Tower sections that are in the navigation but not designed yet.
 export const Route = createFileRoute("/control-centre/$section")({
   loader: ({ params }) => {
     if (!findControlSection(params.section)) throw notFound();
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/control-centre/$section")({
   },
   head: ({ loaderData }) => {
     const item = loaderData ? findControlSection(loaderData.section) : undefined;
-    return seo(item?.label ?? "Control Center", item?.purpose ?? "Control Center");
+    return seo(item?.label ?? "Control Tower", item?.purpose ?? "Control Tower");
   },
   component: SectionPage,
 });
@@ -22,7 +22,7 @@ function SectionPage() {
   return (
     <div key={section}>
       <PageHeader
-        eyebrow={`Control Center${item.num ? ` · ${item.num}` : ""}`}
+        eyebrow={`Control Tower${item.num ? ` · ${item.num}` : ""}`}
         title={item.label}
         desc={item.purpose}
       />

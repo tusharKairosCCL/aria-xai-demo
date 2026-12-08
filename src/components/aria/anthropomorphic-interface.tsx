@@ -538,7 +538,7 @@ function Safety() {
         ))}
       </ul>
       <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">
-        Read-only. Persona changes are proposed in Control Center and decided in{" "}
+        Read-only. Persona changes are proposed in Control Tower and decided in{" "}
         <Link to="/control-centre/approvals" search={{ reviewId: undefined }} className="text-primary hover:underline">
           Approvals
         </Link>

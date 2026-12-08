@@ -86,7 +86,7 @@ function OrgPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Organization & Workspaces"
         desc="Workspaces group clients by industry. Each client is its own organization: its own people, systems and data, never shared with another client."
         actions={

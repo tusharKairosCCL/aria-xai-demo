@@ -129,7 +129,7 @@ export function KnowledgeFabricView() {
                 to={"/control-centre/integrations" as "/"}
                 className="text-primary hover:underline"
               >
-                Control Center › Integrations &amp; MCP
+                Control Tower › Integrations &amp; MCP
               </Link>
             </span>
           }

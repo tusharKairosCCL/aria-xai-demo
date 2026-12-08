@@ -105,7 +105,7 @@ function IntegrationsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Integrations & MCP"
         desc="Every system agents can reach, with the narrowest access that does the job. Health, credentials and which agents use each one."
         actions={

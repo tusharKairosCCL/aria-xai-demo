@@ -8,7 +8,7 @@ import { TEAMMATES } from "@/lib/aria-data";
 import { cn } from "@/lib/utils";
 
 // Governance Sentinel (Aria Synapse 06): every agent action passes six checks before it takes
-// effect. Read-only here; incidents and the kill switch live in Control Center. Sample data,
+// effect. Read-only here; incidents and the kill switch live in Control Tower. Sample data,
 // consistent with the Overview (25,122 decisions, 6 guardrail blocks).
 
 const ACCENT = "#ef4444";
@@ -424,7 +424,7 @@ function Boundaries() {
       <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">
         Read-only. Incidents and the workspace kill switch are in{" "}
         <Link to="/control-centre/$section" params={{ section: "sentinel" }} className="text-primary hover:underline">
-          Control Center
+          Control Tower
         </Link>
         .
       </p>

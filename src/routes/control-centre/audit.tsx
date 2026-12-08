@@ -148,7 +148,7 @@ function AuditPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Audit Ledger"
         desc="Every agent decision, approval, override and release, signed and chained. Find any entry, see it as it was known at the time, and export the evidence."
         actions={<SampleTag />}

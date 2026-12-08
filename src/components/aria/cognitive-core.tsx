@@ -198,7 +198,7 @@ function RuleDetail({ r }: { r: Rule }) {
           <span className="text-xs text-muted-foreground">
             Read-only · change it in{" "}
             <Link to={"/control-centre/rules" as "/"} className="text-primary hover:underline">
-              Control Center › Rules
+              Control Tower › Rules
             </Link>
           </span>
         </div>

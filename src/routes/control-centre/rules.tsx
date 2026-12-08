@@ -91,7 +91,7 @@ function RulesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Rules"
         desc="Change what agents are allowed to do. Every change cites its source, is replayed on past cases and goes to a domain expert before it takes effect."
         actions={

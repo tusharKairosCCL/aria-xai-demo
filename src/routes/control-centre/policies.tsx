@@ -78,7 +78,7 @@ function PoliciesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Control Center"
+        eyebrow="Control Tower"
         title="Policies"
         desc="How risky each agent action is, and who must agree before it happens. Rules say what is allowed; policies say who gets a say."
         actions={

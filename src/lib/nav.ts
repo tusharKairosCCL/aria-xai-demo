@@ -1,5 +1,5 @@
 // Navigation for the two experiences of the Aria UI (direction agreed 30 Nov 2026).
-// Control Center is the default home. Agent Space is for watching live agents and the six
+// Control Tower is the default home. Agent Space is for watching live agents and the six
 // Aria Synapse subsystems. Agents are built outside this UI; Operate is a separate app.
 import {
   Activity,
@@ -49,7 +49,7 @@ export const EXPERIENCES: Record<
   { label: string; home: string; blurb: string; icon: LucideIcon; groups: NavGroup[] }
 > = {
   control: {
-    label: "Control Center",
+    label: "Control Tower",
     home: "/control-centre",
     blurb: "Govern, review and release",
     icon: ShieldCheck,
@@ -276,7 +276,7 @@ export function experienceForPath(path: string): ExperienceId {
   return path.startsWith("/agents") ? "agents" : "control";
 }
 
-/** Placeholder sections of Control Center, by the last part of their path. */
+/** Placeholder sections of Control Tower, by the last part of their path. */
 export function findControlSection(section: string): NavItem | undefined {
   return EXPERIENCES.control.groups
     .flatMap((g) => g.items)
