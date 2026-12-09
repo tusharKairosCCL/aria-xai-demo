@@ -346,8 +346,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const section = (id: ExperienceId) => {
       const e = EXPERIENCES[id];
       const here = id === experience && !settingsOn;
-      // The experience you are in stays open; the other folds into one row you can open.
-      const open = here || peek === id;
+      // One experience open at a time: the one you are in, unless you open the other.
+      const open = (peek ?? (settingsOn ? null : experience)) === id;
       if (mini && !here)
         return (
           <div key={id}>
@@ -370,19 +370,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="mx-auto my-2 h-px w-8 bg-white/10" aria-hidden />
           ) : (
             <button
-              onClick={() => !here && setPeek(open ? null : id)}
+              onClick={() => !open && setPeek(id)}
               aria-expanded={open}
-              disabled={here}
+              disabled={open}
               className={cn(
                 "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
-                !here && "border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]",
+                !open && "border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]",
               )}
             >
-              <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md", here ? "bg-primary text-primary-foreground" : "bg-white/10 text-shell-muted")}>
+              <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md", here ? "bg-primary text-primary-foreground" : open ? "bg-primary/25 text-primary" : "bg-white/10 text-shell-muted")}>
                 <e.icon className="h-3.5 w-3.5" />
               </span>
-              <span className={cn("flex-1 text-[14px] font-semibold", here ? "text-shell-foreground" : "text-shell-muted")}>{e.label}</span>
-              {!here && <ChevronDown className={cn("h-4 w-4 text-shell-muted transition-transform", !open && "-rotate-90")} />}
+              <span className={cn("flex-1 text-[14px] font-semibold", open ? "text-shell-foreground" : "text-shell-muted")}>{e.label}</span>
+              {!open && <ChevronDown className="h-4 w-4 -rotate-90 text-shell-muted" />}
             </button>
           )}
           {open && (
