@@ -89,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [backTo, setBackTo] = useState<{ path: string; label: string } | null>(null);
   const prevPath = useRef<string | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
+  const [peek, setPeek] = useState<ExperienceId | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
     useApp();
@@ -98,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isMobileHome = MOBILE_PATHS.includes(path.replace(/\/$/, "") || "/");
   useEffect(() => {
     const fromMenu = consumeMenuNav();
+    setPeek(null);
     const prev = prevPath.current;
     prevPath.current = path;
     // The site root only redirects to the Overview, so it is never a page to go back to.
@@ -343,30 +345,66 @@ export function AppShell({ children }: { children: ReactNode }) {
     const mini = !mobile && collapsed;
     const section = (id: ExperienceId) => {
       const e = EXPERIENCES[id];
+      const here = id === experience && !settingsOn;
+      // The experience you are in stays open; the other folds into one row you can open.
+      const open = here || peek === id;
+      if (mini && !here)
+        return (
+          <div key={id}>
+            <div className="mx-auto my-2 h-px w-8 bg-white/10" aria-hidden />
+            <Tip label={e.label} desc={e.blurb}>
+              <Link
+                to={e.home as "/"}
+                onClick={markMenuNav}
+                aria-label={e.label}
+                className="flex justify-center rounded-lg py-2 text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground"
+              >
+                <e.icon className="h-[18px] w-[18px]" />
+              </Link>
+            </Tip>
+          </div>
+        );
       return (
         <div key={id}>
           {mini ? (
             <div className="mx-auto my-2 h-px w-8 bg-white/10" aria-hidden />
           ) : (
-            <div className="flex items-center gap-2 px-2 pb-1.5 pt-1">
-              <e.icon className="h-3.5 w-3.5 text-primary" />
-              <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-shell-foreground/85">{e.label}</span>
+            <button
+              onClick={() => !here && setPeek(open ? null : id)}
+              aria-expanded={open}
+              disabled={here}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
+                !here && "border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]",
+              )}
+            >
+              <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md", here ? "bg-primary text-primary-foreground" : "bg-white/10 text-shell-muted")}>
+                <e.icon className="h-3.5 w-3.5" />
+              </span>
+              <span className={cn("flex-1 text-[14px] font-semibold", here ? "text-shell-foreground" : "text-shell-muted")}>{e.label}</span>
+              {!here && <ChevronDown className={cn("h-4 w-4 text-shell-muted transition-transform", !open && "-rotate-90")} />}
+            </button>
+          )}
+          {open && (
+            <div className={cn("space-y-3", !mini && "mt-2")}>
+              {e.groups.map((g, gi) => {
+                const items = g.items.filter((i) => !i.railOnly);
+                if (!items.length) return null;
+                return (
+                  <div key={g.label ?? gi}>
+                    {g.label && !mini && (
+                      <div className="flex items-center gap-2 px-3 pb-1.5 pt-1">
+                        <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-primary">{g.label}</span>
+                        <span className="h-px flex-1 bg-primary/25" />
+                      </div>
+                    )}
+                    {g.label && mini && <div className="mx-auto mb-1 h-px w-5 bg-primary/40" aria-hidden />}
+                    <div className="space-y-0.5">{items.map((i) => renderItem(i, mobile, mini))}</div>
+                  </div>
+                );
+              })}
             </div>
           )}
-          <div className="space-y-3">
-            {e.groups.map((g, gi) => {
-              const items = g.items.filter((i) => !i.railOnly);
-              if (!items.length) return null;
-              return (
-                <div key={g.label ?? gi}>
-                  {g.label && !mini && (
-                    <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.1em] text-shell-muted">{g.label}</div>
-                  )}
-                  <div className="space-y-0.5">{items.map((i) => renderItem(i, mobile, mini))}</div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       );
     };
