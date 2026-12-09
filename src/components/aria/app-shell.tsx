@@ -88,7 +88,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [backTo, setBackTo] = useState<{ path: string; label: string } | null>(null);
   const prevPath = useRef<string | null>(null);
-  const [settingsPanel, setSettingsPanel] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
@@ -99,7 +98,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isMobileHome = MOBILE_PATHS.includes(path.replace(/\/$/, "") || "/");
   useEffect(() => {
     const fromMenu = consumeMenuNav();
-    setSettingsPanel(false);
     const prev = prevPath.current;
     prevPath.current = path;
     // The site root only redirects to the Overview, so it is never a page to go back to.
@@ -123,6 +121,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           : undefined) ??
       "previous page";
     setBackTo({ path: prev, label });
+  }, [path]);
+  // Keep the current page in view in the one long menu.
+  useEffect(() => {
+    const t = setTimeout(() => document.querySelector('nav[aria-label="Aria"] [aria-current="page"]')?.scrollIntoView({ block: "nearest" }), 50);
+    return () => clearTimeout(t);
   }, [path]);
   const experience: ExperienceId = experienceForPath(path);
   const exp = EXPERIENCES[experience];
@@ -187,8 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const r = ROLES[role];
   const settingsOn = path.startsWith("/control-centre/settings");
-  // Settings has no section menu of its own, so the panel folds away there unless reopened.
-  const panelHidden = settingsOn ? !settingsPanel : collapsed;
+  const panelHidden = collapsed;
   const [legal, setLegal] = useState(false);
   const [client, setClient] = useState("all");
   const wsKey = legal ? "legal" : workspace === "all" ? null : workspace;
@@ -202,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const chromeBtn =
     "grid h-10 w-10 place-items-center rounded-lg border border-shell-line text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground";
 
-  const renderLink = (it: NavItem, closeMobile = false) => {
+  const renderLink = (it: NavItem, closeMobile = false, mini = false) => {
     const on = active(it.to);
     const badge = it.to === "/control-centre/approvals" && pendingCount > 0 ? pendingCount : null;
     return (
@@ -214,8 +216,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             if (closeMobile) setMobileNav(false);
           }}
           aria-current={on ? "page" : undefined}
+          aria-label={mini ? it.label : undefined}
           className={cn(
-            "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            "group relative flex items-center gap-3 rounded-lg py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            mini ? "justify-center px-0" : "px-3",
             on
               ? "bg-panel-active font-medium text-shell-foreground shadow-sm"
               : "text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground",
@@ -237,13 +241,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <it.icon className={cn("h-[18px] w-[18px] shrink-0", on && "text-primary")} />
           )}
-          <span className="flex-1 truncate">{it.label}</span>
-          {badge !== null && (
+          {!mini && <span className="flex-1 truncate">{it.label}</span>}
+          {mini && badge !== null && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />}
+          {!mini && badge !== null && (
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
               {badge}
             </span>
           )}
-          {it.num && badge === null && (
+          {!mini && it.num && badge === null && (
             <span
               className="font-mono text-xs text-shell-foreground/60"
               style={it.color && on ? { color: it.color } : undefined}
@@ -265,8 +270,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? []
     : TEAMMATES.filter((t) => workspace === "all" || workspaceOf(t.id)?.id === workspace);
 
-  const renderItem = (it: NavItem, closeMobile = false) => {
-    if (it.to !== "/agents") return renderLink(it, closeMobile);
+  const renderItem = (it: NavItem, closeMobile = false, mini = false) => {
+    if (mini || it.to !== "/agents") return renderLink(it, closeMobile, mini);
     return (
       <div key="agents-group">
         <div className="relative">
@@ -332,50 +337,41 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   };
 
-  const rail = (mobile = false) => (
-    <div
-      className={cn(
-        "flex w-[72px] shrink-0 flex-col items-center gap-1 border-r border-shell-line bg-rail py-3",
-        !mobile && "sticky top-0 hidden h-screen md:flex",
-        mobile && "h-full",
-      )}
-    >
-      <Tip label="ARIA" desc="Back to the Control Tower Overview">
-        <Link
-          to="/control-centre"
-          aria-label="Aria home"
-          onClick={markMenuNav}
-          className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
-        >
-          <AriaMark className="h-8 w-8" />
-        </Link>
-      </Tip>
-      {(["agents", "control"] as ExperienceId[]).map((id) => {
-        const e = EXPERIENCES[id];
-        const on = experience === id && !settingsOn;
-        return (
-          <Tip key={id} label={e.label} desc={e.blurb}>
-            <Link
-              to={e.home as "/"}
-              onClick={() => {
-                markMenuNav();
-                if (mobile) setMobileNav(false);
-              }}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-                on
-                  ? "bg-shell-active text-shell-foreground"
-                  : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-              )}
-            >
-              <e.icon className={cn("h-5 w-5", on && "text-primary")} />
-              <span className="text-center">{e.label}</span>
-            </Link>
-          </Tip>
-        );
-      })}
-      <Tip label="Settings" desc="Platform preferences">
+  // One menu for the whole app: Agent Space and Control Tower as headed sections, Settings at the foot.
+  // Collapsed, it keeps icons only so every page stays one click away.
+  const sidebar = (mobile = false) => {
+    const mini = !mobile && collapsed;
+    const section = (id: ExperienceId) => {
+      const e = EXPERIENCES[id];
+      return (
+        <div key={id}>
+          {mini ? (
+            <div className="mx-auto my-2 h-px w-8 bg-white/10" aria-hidden />
+          ) : (
+            <div className="flex items-center gap-2 px-2 pb-1.5 pt-1">
+              <e.icon className="h-3.5 w-3.5 text-primary" />
+              <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-shell-foreground/85">{e.label}</span>
+            </div>
+          )}
+          <div className="space-y-3">
+            {e.groups.map((g, gi) => {
+              const items = g.items.filter((i) => !i.railOnly);
+              if (!items.length) return null;
+              return (
+                <div key={g.label ?? gi}>
+                  {g.label && !mini && (
+                    <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.1em] text-shell-muted">{g.label}</div>
+                  )}
+                  <div className="space-y-0.5">{items.map((i) => renderItem(i, mobile, mini))}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+    const footLink = (
+      <Tip label="Settings" desc="Your preferences and platform settings">
         <Link
           to={"/control-centre/settings" as "/"}
           onClick={() => {
@@ -383,111 +379,117 @@ export function AppShell({ children }: { children: ReactNode }) {
             if (mobile) setMobileNav(false);
           }}
           aria-current={settingsOn ? "page" : undefined}
+          aria-label={mini ? "Settings" : undefined}
           className={cn(
-            "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-            settingsOn
-              ? "bg-shell-active text-shell-foreground"
-              : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
+            "relative flex items-center gap-3 rounded-lg py-2 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+            mini ? "justify-center" : "px-3",
+            settingsOn ? "bg-panel-active font-medium text-shell-foreground" : "text-shell-muted hover:bg-panel-active/60 hover:text-shell-foreground",
           )}
         >
-          <Settings className={cn("h-5 w-5", settingsOn && "text-primary")} />
-          Settings
+          {settingsOn && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-primary" />}
+          <Settings className={cn("h-[18px] w-[18px] shrink-0", settingsOn && "text-primary")} />
+          {!mini && "Settings"}
         </Link>
       </Tip>
-      <Tip label="Search  ⌘K" desc="Find agents, subsystems, approvals and sections">
-        <button
-          onClick={() => setSearchOpen(true)}
-          className={cn(
-            "flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11.5px] font-medium leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-            "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground",
-          )}
-        >
-          <Search className="h-5 w-5" />
-          Search
-        </button>
-      </Tip>
-      <div className="mt-auto flex flex-col items-center gap-2">
-        <Tip label={r.person} desc={`Viewing as ${r.label}. Switch persona from the top bar.`}>
-          <div
-            tabIndex={0}
-            className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line"
-          >
-            {r.initials}
-          </div>
-        </Tip>
-      </div>
-    </div>
-  );
-
-  const panel = (mobile = false) => (
-    <aside
-      className={cn(
-        "relative z-10 flex w-[280px] shrink-0 flex-col border-r border-white/5 bg-panel text-shell-foreground shadow-[inset_1px_0_0_rgba(255,255,255,0.06),6px_0_18px_-6px_rgba(0,0,0,0.35)]",
-        !mobile && "sticky top-0 hidden h-screen md:flex",
-        !mobile && panelHidden && "md:hidden",
-        mobile && "h-full",
-      )}
-    >
-      <div className="flex h-16 items-center gap-2 border-b border-white/5 px-4">
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">
-            ARIA · {exp.label}
-          </div>
-          <div className="flex items-center gap-1 truncate text-[17px] font-semibold">
-            <ChevronRight className="h-4 w-4 shrink-0 text-shell-muted" />
-            <span className="truncate">{pageLabel}</span>
-          </div>
-        </div>
-        {mobile && (
-          <button
-            onClick={() => setMobileNav(false)}
-            className="rounded p-1 text-shell-muted"
-            aria-label="Close navigation"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    );
+    return (
+      <aside
+        className={cn(
+          "relative z-10 flex shrink-0 flex-col border-r border-white/5 bg-panel text-shell-foreground shadow-[6px_0_18px_-6px_rgba(0,0,0,0.35)] transition-[width] duration-200",
+          mini ? "w-[68px]" : "w-[272px]",
+          !mobile && "sticky top-0 hidden h-screen md:flex",
+          mobile && "h-full",
         )}
-      </div>
-      <nav
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        aria-label={exp.label}
       >
-        {exp.groups.map((g, gi) => (
-          <div key={g.label ?? gi}>
-            {g.label && (
-              <div className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-shell-muted">
-                {g.label}
+        <div className={cn("flex h-16 shrink-0 items-center gap-3 border-b border-white/5", mini ? "justify-center" : "px-3")}>
+          <Tip label="ARIA" desc="Back to the Control Tower Overview">
+            <Link
+              to="/control-centre"
+              aria-label="Aria home"
+              onClick={markMenuNav}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] ring-1 ring-black/10 shadow-lg shadow-black/30"
+            >
+              <AriaMark className="h-7 w-7" />
+            </Link>
+          </Tip>
+          {!mini && (
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-shell-muted">ARIA · {exp.label}</div>
+              <div className="flex items-center gap-1 truncate text-[15.5px] font-semibold">
+                <ChevronRight className="h-4 w-4 shrink-0 text-shell-muted" />
+                <span className="truncate">{settingsOn ? "Settings" : pageLabel}</span>
               </div>
-            )}
-            <div className="space-y-0.5">
-              {g.items.filter((i) => !i.railOnly).map((i) => renderItem(i, mobile))}
             </div>
-          </div>
-        ))}
-      </nav>
-      <div className="m-3 rounded-xl border border-white/5 bg-panel-active/60 p-3 text-xs">
-        <div className="flex items-center gap-2 font-medium">
-          <span className="h-2 w-2 rounded-full bg-cyan-400" />
-          Sandbox · sample data
+          )}
+          {mobile && (
+            <button onClick={() => setMobileNav(false)} className="rounded p-1 text-shell-muted" aria-label="Close navigation">
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        <div className="mt-1 truncate text-shell-muted">{ws?.name ?? "All workspaces"}</div>
-      </div>
-    </aside>
-  );
+        <div className={cn("pt-3", mini ? "px-2.5" : "px-3")}>
+          <Tip label="Search  ⌘K" desc="Find agents, subsystems, approvals and sections">
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className={cn(
+                "flex h-9 w-full items-center gap-2 rounded-lg border border-white/10 bg-white/5 text-sm text-shell-muted transition-colors hover:bg-white/10 hover:text-shell-foreground",
+                mini ? "justify-center" : "px-3",
+              )}
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              {!mini && (
+                <>
+                  <span className="flex-1 text-left">Search</span>
+                  <kbd className="rounded border border-white/15 px-1.5 font-mono text-[10.5px]">⌘K</kbd>
+                </>
+              )}
+            </button>
+          </Tip>
+        </div>
+        <nav
+          className={cn("flex-1 space-y-5 overflow-y-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", mini ? "px-2.5" : "px-3")}
+          aria-label="Aria"
+        >
+          {section("agents")}
+          {section("control")}
+        </nav>
+        <div className={cn("space-y-2 border-t border-white/5 py-3", mini ? "px-2.5" : "px-3")}>
+          {footLink}
+          {mini ? (
+            <Tip label={`${r.person} · ${r.label}`} desc={`Sandbox · ${ws?.name ?? "All workspaces"}`}>
+              <div tabIndex={0} className="mx-auto grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line">
+                {r.initials}
+              </div>
+            </Tip>
+          ) : (
+            <div className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-panel-active/60 p-2.5 text-xs">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary">{r.initials}</div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-[13px] font-medium">{r.person}</div>
+                <div className="flex items-center gap-1.5 truncate text-shell-muted">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
+                  Sandbox · {ws?.name ?? "All workspaces"}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
+    );
+  };
 
   return (
     <TooltipProvider delayDuration={250} skipDelayDuration={150}>
       <div className="flex min-h-screen w-full bg-background">
-        {rail()}
-        {panel()}
+        {sidebar()}
         {mobileNav && (
           <div
             className="fixed inset-0 z-50 bg-black/50 md:hidden"
             onClick={() => setMobileNav(false)}
           >
             <div className="flex h-full w-fit" onClick={(e) => e.stopPropagation()}>
-              {rail(true)}
-              {panel(true)}
+              {sidebar(true)}
             </div>
           </div>
         )}
@@ -502,13 +504,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <Tip
               side="bottom"
-              label={panelHidden ? "Show section menu" : "Hide section menu"}
-              desc="More room for the page; the icon rail stays"
+              label={panelHidden ? "Expand menu" : "Collapse menu"}
+              desc="Collapsed, the menu shows icons only"
             >
               <button
                 className={cn(chromeBtn, "hidden md:grid")}
-                onClick={() => (settingsOn ? setSettingsPanel((o) => !o) : setCollapsed((c) => !c))}
-                aria-label={panelHidden ? "Show section menu" : "Hide section menu"}
+                onClick={() => setCollapsed((c) => !c)}
+                aria-label={panelHidden ? "Expand menu" : "Collapse menu"}
               >
                 {panelHidden ? (
                   <PanelLeftOpen className="h-4 w-4" />

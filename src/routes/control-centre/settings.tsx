@@ -216,7 +216,7 @@ function SettingsPage() {
       </div>
 
       {changes.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 md:left-[72px] border-t bg-card/95 backdrop-blur">
+        <div className="sticky bottom-0 z-30 mt-6 border-t bg-card/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-3">
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">
