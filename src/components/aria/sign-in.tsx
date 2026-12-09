@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Building2, FlaskConical, KeyRound, Loader2, ShieldCheck } from "lucide-react";
-import { AriaMark } from "@/components/aria/logo";
+import { NodeField } from "@/components/aria/node-field";
+
+const LOGO = `${import.meta.env.BASE_URL}aria-logo-white.png`;
 import { Button } from "@/components/ui/button";
 import { ROLES, type Role } from "@/lib/aria-data";
 import { useApp } from "@/lib/app-state";
@@ -8,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 /** Sample people for each persona; the email decides the organization and its company login. */
 const PEOPLE: Record<Role, { email: string; org: string; idp: string }> = {
-  superadmin: { email: "nadia@kairos.example", org: "Kairos", idp: "Kairos company login" },
-  builder: { email: "jessica@kairos.example", org: "Kairos", idp: "Kairos company login" },
+  superadmin: { email: "nadia@aria.example", org: "Aria platform team", idp: "Aria company login" },
+  builder: { email: "jessica@aria.example", org: "Aria platform team", idp: "Aria company login" },
   supervisor: { email: "carlos.reyes@halden.example", org: "Halden Health System", idp: "Halden company login" },
   reviewer: { email: "m.grant@halden.example", org: "Halden Health System", idp: "Halden company login" },
   operator: { email: "ryan.brooks@velora.example", org: "Velora Mobile", idp: "Velora company login" },
@@ -38,53 +40,44 @@ export function SignIn() {
   return (
     <div className="grid min-h-screen w-full bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* Brand side */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-shell-foreground lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-panel p-12 text-shell-foreground lg:flex">
+        <NodeField className="absolute inset-0 h-full w-full" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--primary) 55%, transparent), transparent 70%)" }}
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "linear-gradient(90deg, color-mix(in oklab, var(--panel) 80%, transparent) 0%, color-mix(in oklab, var(--panel) 45%, transparent) 50%, transparent 100%)" }}
         />
-        <div className="relative flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b] shadow-lg shadow-black/30">
-            <AriaMark className="h-8 w-8" />
-          </span>
-          <span className="text-lg font-semibold tracking-[0.2em]">ARIA</span>
-        </div>
-        <div className="relative max-w-md">
-          <h1 className="text-[34px] font-semibold leading-tight">The control plane for Kairos agents.</h1>
-          <p className="mt-3 text-[15px] text-shell-muted">
-            Watch agents at work in Agent Space. Govern, approve and release in Control Tower. Every action checked, every decision on the record.
-          </p>
-          <ul className="mt-8 space-y-3 text-sm">
+        <img src={LOGO} alt="Aria" className="relative h-9 w-auto self-start" />
+        <div className="relative max-w-lg">
+          <div className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Aria XAI platform</div>
+          <h1 className="mt-3 text-[36px] font-semibold leading-[1.12] tracking-tight">
+            Enterprise neurosymbolic AI and agentic workforces for regulated industries.
+          </h1>
+          <ul className="mt-9 space-y-3.5 text-sm">
             {[
               [ShieldCheck, "Company login with multi-factor sign-in. No passwords in Aria."],
               [Building2, "Each client's data stays in its own workspace and region."],
-              [KeyRound, "Kairos support access is time-limited and logged."],
+              [KeyRound, "Support access is time-limited and logged."],
             ].map(([Icon, t], i) => {
               const I = Icon as typeof ShieldCheck;
               return (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-primary">
+                <li key={i} className="flex items-center gap-3">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-primary">
                     <I className="h-4 w-4" />
                   </span>
-                  <span className="text-shell-foreground/85">{t as string}</span>
+                  <span className="text-shell-foreground/80">{t as string}</span>
                 </li>
               );
             })}
           </ul>
         </div>
-        <div className="relative text-xs text-shell-muted">Kairos · Aria Synapse 2026.12 RC</div>
+        <div className="relative text-xs text-shell-muted">Aria Synapse 2026.12 RC · Sandbox</div>
       </div>
 
       {/* Form side */}
       <div className="flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#efeadf] text-[#0b0b0b]">
-              <AriaMark className="h-7 w-7" />
-            </span>
-            <span className="text-base font-semibold tracking-[0.2em]">ARIA</span>
-          </div>
+          <img src={LOGO} alt="Aria" className="mb-8 h-7 w-auto invert lg:hidden dark:invert-0" />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-xs font-medium text-cyan-700 dark:text-cyan-300">
             <FlaskConical className="h-3.5 w-3.5" /> Sandbox · sample data
           </span>
