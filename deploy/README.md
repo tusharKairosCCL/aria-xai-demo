@@ -8,7 +8,15 @@ Accounts are kept in a SQLite file, `/var/lib/aria-otp/aria.db`, built into bun:
 separate database to install. systemd creates the folder; deploys never touch it. Back it up by
 copying the file (`sudo sqlite3 /var/lib/aria-otp/aria.db ".backup /tmp/aria.db"` or stop the service and copy).
 
-## One-time setup (on the EC2, as ec2-user)
+## Automatic setup (CI)
+
+Every deploy runs `deploy/setup-server.sh` on the EC2: it installs bun if missing, writes
+`/etc/aria-otp.env` from the GitHub secrets (OTP_SECRET, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
+OTP_FROM), installs the systemd service and `aria-accounts`, adds the `/api/otp/` route to nginx
+(next to `root /srv/aria;`, restored if `nginx -t` fails) and checks the service answers. Only then
+is the new site published. The manual steps below are the same thing by hand.
+
+## Manual setup (on the EC2, as ec2-user)
 
 1. Install bun: `curl -fsSL https://bun.sh/install | bash`
 2. Settings file, readable by root only:

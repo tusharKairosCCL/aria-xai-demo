@@ -12,6 +12,8 @@ Environment=NODE_ENV=production
 # Account database: /var/lib/aria-otp/aria.db, created and kept by systemd across deploys.
 StateDirectory=aria-otp
 Environment=OTP_DB_PATH=/var/lib/aria-otp/aria.db
+# Home is read-only for the service: no transpiler cache (the bundle needs none).
+Environment=BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 ExecStart=/home/ec2-user/.bun/bin/bun /home/ec2-user/aria-otp/otp-server.mjs
 Restart=on-failure
 RestartSec=3

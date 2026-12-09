@@ -1,17 +1,19 @@
 # CI on every pull request and push; CD to the Aria sandbox server (https://sandbox.ariax.ai)
-# on push to main.
+# on push to main or feature/otp-sign-up (temporary, while the sign-in work is reviewed).
 #
 # Server: EC2 "aria-xai-demo" (us-east-2, Amazon Linux 2023). nginx serves the static SPA
 # build from /srv/aria (see /etc/nginx/conf.d/aria.conf); there is no app process.
 #
 # One-time setup, repo Settings › Secrets and variables › Actions › Secrets:
 #   ARIA_DEPLOY_SSH_KEY  private key whose public half is in ec2-user's ~/.ssh/authorized_keys
+#   Access service (sign-in codes and invitations; written to /etc/aria-otp.env on each deploy):
+#   OTP_SECRET, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, OTP_FROM
 name: CI/CD
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/otp-sign-up]
   workflow_dispatch:
 
 permissions:
@@ -61,7 +63,9 @@ jobs:
   deploy:
     name: Deploy to sandbox.ariax.ai
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/otp-sign-up')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -111,15 +115,40 @@ jobs:
 
       - name: Upload release
         run: |
-          ssh "$DEPLOY_HOST" "mkdir -p ~/releases/$RELEASE ~/aria-otp"
+          ssh "$DEPLOY_HOST" "mkdir -p ~/releases/$RELEASE ~/aria-otp/deploy"
           rsync -az --delete dist/client/ "$DEPLOY_HOST:releases/$RELEASE/"
 
+      - name: Write access service settings
+        # From GitHub secrets to /etc/aria-otp.env (root only). Values never appear in the log.
+        env:
+          OTP_SECRET: ${{ secrets.OTP_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          OTP_FROM: ${{ secrets.OTP_FROM }}
+        run: |
+          missing=""
+          for k in OTP_SECRET SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS OTP_FROM; do
+            [ -n "${!k}" ] || missing="$missing $k"
+          done
+          [ -z "$missing" ] || { echo "::error::Missing GitHub secrets:$missing"; exit 1; }
+          {
+            for k in OTP_SECRET SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS OTP_FROM; do
+              printf '%s="%s"\n' "$k" "${!k//\"/}"
+            done
+            echo 'TEAM_EMAIL="getstarted@ariax.ai"'
+            echo 'APP_URL="https://sandbox.ariax.ai"'
+          } | ssh "$DEPLOY_HOST" "sudo sh -c 'umask 077; cat > /etc/aria-otp.env'"
+
       - name: Update access service
-        # The account database lives in /var/lib/aria-otp and is never touched by deploys.
-        # The restart is skipped until the one-time setup in deploy/README.md has installed aria-otp.service.
+        # Installs or updates bun, the service, nginx's /api/otp/ route and the aria-accounts command,
+        # then checks the service answers. Fails here, before the new site is published, if anything is wrong.
+        # The account database (/var/lib/aria-otp) is never touched by deploys.
         run: |
           rsync -az dist/otp/ "$DEPLOY_HOST:aria-otp/"
-          ssh "$DEPLOY_HOST" "if systemctl list-unit-files aria-otp.service | grep -q aria-otp; then sudo systemctl restart aria-otp; else echo 'aria-otp.service not installed yet: see deploy/README.md'; fi"
+          rsync -az deploy/ "$DEPLOY_HOST:aria-otp/deploy/"
+          ssh "$DEPLOY_HOST" "bash ~/aria-otp/deploy/setup-server.sh"
 
       - name: Publish release
         # Swap the new files into the web root; keep the last 5 releases for rollback.
@@ -134,6 +163,8 @@ jobs:
           curl -fsS --retry 3 https://sandbox.ariax.ai/ | grep -qi '<html'
           test "$(curl -fsS https://sandbox.ariax.ai/release.txt)" = "$RELEASE"
           curl -fsS -o /dev/null https://sandbox.ariax.ai/agents
+          # Access service through the public site (an invalid email sends nothing).
+          curl -sS -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' https://sandbox.ariax.ai/api/otp/send | grep -q bad-email
           echo "Live: https://sandbox.ariax.ai (release $RELEASE)"
 
       - name: Clean up SSH key
