@@ -12,7 +12,7 @@ Use bun (the lockfile is `bun.lock`). With npm 10, `npm install` fails on the `o
 ```bash
 bun install
 bun run dev -- --host 0.0.0.0 --port 8080   # http://localhost:8080
-bun run test                                  # vitest, 7 tests
+bun run test                                  # vitest
 bun run build
 ```
 
@@ -25,6 +25,8 @@ bun run build
 - `src/components/aria/ui.tsx` — shared page header, panels, pills, `PlannedSection`
 - `src/lib/aria-data.ts`, `src/lib/app-state.tsx` — seeded data, personas and persisted UI state
 - `parked/` — Build Studio screens from the first version; not routed or built
+- `server/` — access service (bun): access requests, review links, invitations, email sign-in codes; accounts in SQLite (`server/db.ts`). Run `bun run otp-server` next to `bun run dev`; manage accounts with `bun run accounts`. Settings in `.env.local` (see `.env.example`); server setup in `deploy/README.md`
+- `src/components/aria/sign-in.tsx` — request access / sign in with emailed code; `src/lib/session-timeout.ts` — sessions end 30 minutes after sign-in
 
 ## Direction (30 Nov 2026)
 

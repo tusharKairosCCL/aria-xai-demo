@@ -1,0 +1,24 @@
+# Aria sign-in code service. Install: see deploy/README.md.
+[Unit]
+Description=Aria access service (requests, invitations, sign-in codes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/aria-otp
+EnvironmentFile=/etc/aria-otp.env
+Environment=NODE_ENV=production
+# Account database: /var/lib/aria-otp/aria.db, created and kept by systemd across deploys.
+StateDirectory=aria-otp
+Environment=OTP_DB_PATH=/var/lib/aria-otp/aria.db
+ExecStart=/home/ec2-user/.bun/bin/bun /home/ec2-user/aria-otp/otp-server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -15,7 +15,11 @@ const pages = process.env["GITHUB_PAGES"] === "1";
 const base = pages ? (process.env["BASE_PATH"] ?? "/") : "/";
 
 export default defineConfig({
-  vite: { base },
+  vite: {
+    base,
+    // Sign-in codes: forwarded to the code service (`bun run otp-server`, server/otp-server.ts).
+    server: { proxy: { "/api/otp": "http://127.0.0.1:8787" } },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

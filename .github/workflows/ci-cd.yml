@@ -93,6 +93,10 @@ jobs:
         env:
           BASE_PATH: /
 
+      - name: Build access service
+        # Bundled with its dependencies; runs with bun on the server (it uses bun's built-in SQLite).
+        run: bun run build:otp
+
       - name: Set up SSH
         env:
           SSH_KEY: ${{ secrets.ARIA_DEPLOY_SSH_KEY }}
@@ -107,8 +111,15 @@ jobs:
 
       - name: Upload release
         run: |
-          ssh "$DEPLOY_HOST" "mkdir -p ~/releases/$RELEASE"
+          ssh "$DEPLOY_HOST" "mkdir -p ~/releases/$RELEASE ~/aria-otp"
           rsync -az --delete dist/client/ "$DEPLOY_HOST:releases/$RELEASE/"
+
+      - name: Update access service
+        # The account database lives in /var/lib/aria-otp and is never touched by deploys.
+        # The restart is skipped until the one-time setup in deploy/README.md has installed aria-otp.service.
+        run: |
+          rsync -az dist/otp/ "$DEPLOY_HOST:aria-otp/"
+          ssh "$DEPLOY_HOST" "if systemctl list-unit-files aria-otp.service | grep -q aria-otp; then sudo systemctl restart aria-otp; else echo 'aria-otp.service not installed yet: see deploy/README.md'; fi"
 
       - name: Publish release
         # Swap the new files into the web root; keep the last 5 releases for rollback.

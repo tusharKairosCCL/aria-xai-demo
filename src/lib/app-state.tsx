@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import {
   AUTONOMY,
   ROLES,
@@ -10,16 +11,24 @@ import {
   type Role,
   type WorkspaceId,
 } from "./aria-data";
+import { SESSION_MS, SIGNED_IN_AT_KEY, WARN_BEFORE_MS, sessionState } from "./session-timeout";
 
 /** Simulated run state of an agent, changed by the agent controls in Agent Space. */
 export type AgentRunState = "Running" | "Paused" | "Stopped";
 export type AgentState = { run: AgentRunState; autonomy: Autonomy };
+/** The person who signed up and confirmed their email; personas are viewed on top of this. */
+export type AccountUser = { name: string; email: string; org: string };
 
 type Ctx = {
-  /** Simulated sign-in for the Sandbox; "unknown" until the browser session is read. */
+  /** Sign-in for this browser tab; "unknown" until the browser session is read. */
   auth: "unknown" | "out" | "in";
-  signIn: (role: Role) => void;
-  signOut: () => void;
+  /** The signed-in person; null until sign-in. */
+  user: AccountUser | null;
+  signIn: (role: Role, user: AccountUser) => void;
+  /** Ends the sign-in; "expired" when the 30-minute session ran out. */
+  signOut: (reason?: "expired") => void;
+  /** Why the last sign-in ended, shown on the sign-in screen; null after a manual sign-out. */
+  signedOutReason: "expired" | null;
   role: Role;
   setRole: (r: Role) => void;
   theme: "light" | "dark";
@@ -48,6 +57,17 @@ type Ctx = {
 export type RuleDraft = { yaml: string; source?: string | undefined; saved: string };
 const AppCtx = createContext<Ctx | null>(null);
 const AUTH_KEY = "aria-sandbox-signed-in";
+const USER_KEY = "aria-sandbox-user";
+const readUser = (raw: string | null): AccountUser | null => {
+  try {
+    const u = raw ? (JSON.parse(raw) as Partial<AccountUser>) : null;
+    return u && typeof u.name === "string" && typeof u.email === "string"
+      ? { name: u.name, email: u.email, org: u.org ?? "" }
+      : null;
+  } catch {
+    return null;
+  }
+};
 
 const ROLE_KEYS = Object.keys(ROLES) as Role[];
 const initialAgents = () =>
@@ -58,19 +78,75 @@ const initialAgents = () =>
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>("superadmin");
   const [auth, setAuth] = useState<"unknown" | "out" | "in">("unknown");
-  // Sign-in lasts for this browser tab only.
+  const [user, setUser] = useState<AccountUser | null>(null);
+  const [signedInAt, setSignedInAt] = useState<number | null>(null);
+  const [signedOutReason, setSignedOutReason] = useState<"expired" | null>(null);
+
+  const clearSession = () => {
+    try {
+      sessionStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(SIGNED_IN_AT_KEY);
+    } catch {
+      /* nothing stored */
+    }
+  };
+  const signOut = (reason?: "expired") => {
+    setAuth("out");
+    setUser(null);
+    setSignedInAt(null);
+    setSignedOutReason(reason ?? null);
+    toast.dismiss("session-warning");
+    clearSession();
+  };
+
+  // Sign-in lasts for this browser tab only, and at most SESSION_MS from sign-in.
   useEffect(() => {
     let saved: string | null = null;
+    let savedUser: AccountUser | null = null;
+    let savedAt = NaN;
     try {
       saved = sessionStorage.getItem(AUTH_KEY);
+      savedUser = readUser(sessionStorage.getItem(USER_KEY));
+      savedAt = Number(sessionStorage.getItem(SIGNED_IN_AT_KEY));
     } catch {
       saved = null;
     }
-    if (saved && saved in ROLES) {
+    if (saved && saved in ROLES && savedUser) {
+      if (sessionState(savedAt, Date.now()) === "expired") {
+        clearSession();
+        setSignedOutReason("expired");
+        setAuth("out");
+        return;
+      }
       setRole(saved as Role);
+      setUser(savedUser);
+      setSignedInAt(savedAt);
       setAuth("in");
     } else setAuth("out");
   }, []);
+
+  // Warn WARN_BEFORE_MS before the end, then sign out when the session runs out.
+  useEffect(() => {
+    if (auth !== "in" || signedInAt === null) return;
+    const left = signedInAt + SESSION_MS - Date.now();
+    const warn = setTimeout(
+      () =>
+        toast.warning("You'll be signed out in 2 minutes", {
+          id: "session-warning",
+          description: "Sessions last 30 minutes. Save anything you need; then sign in again.",
+          duration: WARN_BEFORE_MS,
+        }),
+      Math.max(0, left - WARN_BEFORE_MS),
+    );
+    const end = setTimeout(() => signOut("expired"), Math.max(0, left));
+    return () => {
+      clearTimeout(warn);
+      clearTimeout(end);
+    };
+    // signOut only sets state; re-running on its identity would restart the timers every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth, signedInAt]);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [workspace, setWorkspace] = useState<WorkspaceId>("rcm");
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
@@ -144,23 +220,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         theme,
         toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
         auth,
-        signIn: (r) => {
+        user,
+        signIn: (r, u) => {
+          const at = Date.now();
           setRole(r);
+          setUser(u);
+          setSignedInAt(at);
+          setSignedOutReason(null);
           setAuth("in");
           try {
             sessionStorage.setItem(AUTH_KEY, r);
+            sessionStorage.setItem(USER_KEY, JSON.stringify(u));
+            sessionStorage.setItem(SIGNED_IN_AT_KEY, String(at));
           } catch {
             /* private mode: stays signed in until reload */
           }
         },
-        signOut: () => {
-          setAuth("out");
-          try {
-            sessionStorage.removeItem(AUTH_KEY);
-          } catch {
-            /* nothing stored */
-          }
-        },
+        signOut,
+        signedOutReason,
         workspace,
         setWorkspace,
         agents,

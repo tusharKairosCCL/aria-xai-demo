@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [peek, setPeek] = useState<ExperienceId | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { auth, signOut, role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
+  const { auth, user, signOut, role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
     useApp();
   const navigate = useNavigate();
   const router = useRouter();
@@ -195,6 +195,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     [workspace],
   );
   const r = ROLES[role];
+  // The signed-in person; the persona they are viewing as is shown beside it.
+  const me = user?.name ?? r.person;
+  const myInitials =
+    me
+      .split(/\s+/)
+      .filter((w) => /^[A-Za-z]/.test(w))
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || r.initials;
   const settingsOn = path.startsWith("/control-centre/settings");
   const panelHidden = collapsed;
   const [legal, setLegal] = useState(false);
@@ -500,7 +509,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {footLink}
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`${r.person}, account menu`}
+              aria-label={`${me}, account menu`}
               className={cn(
                 "w-full outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                 mini ? "grid place-items-center rounded-full" : "rounded-xl",
@@ -508,13 +517,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {mini ? (
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line hover:ring-primary/50">
-                  {r.initials}
+                  {myInitials}
                 </span>
               ) : (
                 <span className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-panel-active/60 p-2.5 text-left text-xs transition-colors hover:bg-panel-active">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary">{r.initials}</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary">{myInitials}</span>
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block truncate text-[13px] font-medium">{r.person}</span>
+                    <span className="block truncate text-[13px] font-medium">{me}</span>
                     <span className="flex items-center gap-1.5 truncate text-shell-muted">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
                       Sandbox · {ws?.name ?? "All workspaces"}
@@ -526,8 +535,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent side={mini ? "right" : "top"} align={mini ? "end" : "start"} className="w-60">
               <DropdownMenuLabel className="font-normal">
-                <div className="text-sm font-medium">{r.person}</div>
-                <div className="text-xs text-muted-foreground">{r.label} · Sandbox</div>
+                <div className="text-sm font-medium">{me}</div>
+                {user?.email && <div className="truncate text-xs text-muted-foreground">{user.email}</div>}
+                <div className="text-xs text-muted-foreground">
+                  Viewing as {r.label} · Sandbox
+                </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
@@ -771,19 +783,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-label="Switch role"
                   >
                     <div className="grid h-7 w-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
-                      {r.initials}
+                      {myInitials}
                     </div>
                     <div className="hidden text-left leading-tight md:block">
-                      <div className="max-w-[150px] truncate text-sm font-medium">{r.person}</div>
-                      <div className="max-w-[150px] truncate text-xs text-shell-muted">
-                        {r.label}
+                      <div className="max-w-[170px] truncate text-sm font-medium">{me}</div>
+                      <div className="max-w-[170px] truncate text-xs text-shell-muted">
+                        Viewing as {r.label}
                       </div>
                     </div>
                     <ChevronDown className="h-3.5 w-3.5 text-shell-muted" />
                   </DropdownMenuTrigger>
                 </Tip>
                 <DropdownMenuContent align="end" className="w-72">
-                  <DropdownMenuLabel>View as (sample persona)</DropdownMenuLabel>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="text-sm font-medium">View as (sample persona)</div>
+                    <div className="text-xs text-muted-foreground">Signed in as {me}. Switch any time.</div>
+                  </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {(Object.keys(ROLES) as Role[]).map((k) => (
                     <DropdownMenuItem
