@@ -1,0 +1,130 @@
+# CI on every pull request and push; CD to the Aria sandbox server (https://sandbox.ariax.ai)
+# on push to main.
+#
+# Server: EC2 "aria-xai-demo" (us-east-2, Amazon Linux 2023). nginx serves the static SPA
+# build from /srv/aria (see /etc/nginx/conf.d/aria.conf); there is no app process.
+#
+# One-time setup, repo Settings › Secrets and variables › Actions › Secrets:
+#   ARIA_DEPLOY_SSH_KEY  private key whose public half is in ec2-user's ~/.ssh/authorized_keys
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run per branch/PR; a newer push cancels the older run (deploys are guarded below).
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Lint, test, build, type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Cache bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+        # Not yet confirmed clean: report without failing. Remove once lint passes.
+        continue-on-error: true
+
+      - name: Unit tests
+        run: bun run test
+
+      - name: Production build
+        run: bun run build
+
+      - name: Type-check
+        # Runs after the build, which generates src/routeTree.gen.ts.
+        run: bunx tsc --noEmit
+        # Not yet confirmed clean: report without failing. Remove once tsc passes.
+        continue-on-error: true
+
+  deploy:
+    name: Deploy to sandbox.ariax.ai
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: sandbox
+      url: https://sandbox.ariax.ai
+    concurrency:
+      # Never cancel a deploy midway; queue the next one instead.
+      group: deploy-sandbox
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOST: sandbox.ariax.ai
+      DEPLOY_USER: ec2-user
+      WEB_ROOT: /srv/aria
+      RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Cache bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+
+      - name: Build static site
+        # Same static SPA build as the Pages one, served from the domain root.
+        run: bun run build:pages
+        env:
+          BASE_PATH: /
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.ARIA_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key (ssh-keyscan -t ed25519 sandbox.ariax.ai): fails if the server changes.
+          echo "sandbox.ariax.ai ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhkDQuKgKJfu+m6gdNNOw/hkO4uPpmr0d2jx8FXp2Kh" > ~/.ssh/known_hosts
+          printf 'Host %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
+
+      - name: Upload release
+        run: |
+          ssh "$DEPLOY_HOST" "mkdir -p ~/releases/$RELEASE"
+          rsync -az --delete dist/client/ "$DEPLOY_HOST:releases/$RELEASE/"
+
+      - name: Publish release
+        # Swap the new files into the web root; keep the last 5 releases for rollback.
+        run: |
+          ssh "$DEPLOY_HOST" "set -euo pipefail
+            sudo rsync -a --delete --chown=root:root ~/releases/$RELEASE/ $WEB_ROOT/
+            echo $RELEASE | sudo tee $WEB_ROOT/release.txt >/dev/null
+            cd ~/releases && ls -1t | tail -n +6 | xargs -r rm -rf"
+
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 3 https://sandbox.ariax.ai/ | grep -qi '<html'
+          test "$(curl -fsS https://sandbox.ariax.ai/release.txt)" = "$RELEASE"
+          curl -fsS -o /dev/null https://sandbox.ariax.ai/agents
+          echo "Live: https://sandbox.ariax.ai (release $RELEASE)"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
