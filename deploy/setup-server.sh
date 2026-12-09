@@ -52,12 +52,23 @@ fi
 sudo systemctl reload nginx
 
 # 5. Check: the service answers directly and through nginx (a bad email address sends nothing).
-probe() { curl -sS --max-time 10 -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' "$@"; }
+# Answers are captured before matching: piping curl into `grep -q` breaks under pipefail.
+probe() { curl -sS --max-time 10 -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' "$@" 2>&1 || true; }
+answer=""
 for i in $(seq 1 20); do
-  probe http://127.0.0.1:8787/api/otp/send 2>/dev/null | grep -q bad-email && break
+  answer=$(probe http://127.0.0.1:8787/api/otp/send)
+  [[ $answer == *bad-email* ]] && break
   sleep 0.5
 done
-probe http://127.0.0.1:8787/api/otp/send | grep -q bad-email || { say "service not answering"; sudo journalctl -u aria-otp -n 30 --no-pager; exit 1; }
-probe --resolve sandbox.ariax.ai:443:127.0.0.1 https://sandbox.ariax.ai/api/otp/send | grep -q bad-email \
-  || { say "nginx is not forwarding /api/otp/"; exit 1; }
+if [[ $answer != *bad-email* ]]; then
+  say "service not answering: $answer"
+  sudo journalctl -u aria-otp -n 30 --no-pager
+  exit 1
+fi
+answer=$(probe --resolve sandbox.ariax.ai:443:127.0.0.1 https://sandbox.ariax.ai/api/otp/send)
+[[ $answer == *bad-email* ]] || answer=$(probe https://sandbox.ariax.ai/api/otp/send)
+if [[ $answer != *bad-email* ]]; then
+  say "nginx is not forwarding /api/otp/: $answer"
+  exit 1
+fi
 say "access service is up: $(sudo journalctl -u aria-otp -n 1 --no-pager -o cat)"

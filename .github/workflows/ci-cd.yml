@@ -164,7 +164,8 @@ jobs:
           test "$(curl -fsS https://sandbox.ariax.ai/release.txt)" = "$RELEASE"
           curl -fsS -o /dev/null https://sandbox.ariax.ai/agents
           # Access service through the public site (an invalid email sends nothing).
-          curl -sS -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' https://sandbox.ariax.ai/api/otp/send | grep -q bad-email
+          answer=$(curl -sS -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' https://sandbox.ariax.ai/api/otp/send || true)
+          [[ $answer == *bad-email* ]] || { echo "::error::/api/otp not answering: $answer"; exit 1; }
           echo "Live: https://sandbox.ariax.ai (release $RELEASE)"
 
       - name: Clean up SSH key
