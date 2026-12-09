@@ -16,6 +16,10 @@ export type AgentRunState = "Running" | "Paused" | "Stopped";
 export type AgentState = { run: AgentRunState; autonomy: Autonomy };
 
 type Ctx = {
+  /** Simulated sign-in for the Sandbox; "unknown" until the browser session is read. */
+  auth: "unknown" | "out" | "in";
+  signIn: (role: Role) => void;
+  signOut: () => void;
   role: Role;
   setRole: (r: Role) => void;
   theme: "light" | "dark";
@@ -43,6 +47,7 @@ type Ctx = {
 };
 export type RuleDraft = { yaml: string; source?: string | undefined; saved: string };
 const AppCtx = createContext<Ctx | null>(null);
+const AUTH_KEY = "aria-sandbox-signed-in";
 
 const ROLE_KEYS = Object.keys(ROLES) as Role[];
 const initialAgents = () =>
@@ -52,6 +57,20 @@ const initialAgents = () =>
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>("superadmin");
+  const [auth, setAuth] = useState<"unknown" | "out" | "in">("unknown");
+  // Sign-in lasts for this browser tab only.
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = sessionStorage.getItem(AUTH_KEY);
+    } catch {
+      saved = null;
+    }
+    if (saved && saved in ROLES) {
+      setRole(saved as Role);
+      setAuth("in");
+    } else setAuth("out");
+  }, []);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [workspace, setWorkspace] = useState<WorkspaceId>("rcm");
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
@@ -114,9 +133,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     <AppCtx.Provider
       value={{
         role,
-        setRole,
+        setRole: (r) => {
+          setRole(r);
+          try {
+            if (auth === "in") sessionStorage.setItem(AUTH_KEY, r);
+          } catch {
+            /* not stored */
+          }
+        },
         theme,
         toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+        auth,
+        signIn: (r) => {
+          setRole(r);
+          setAuth("in");
+          try {
+            sessionStorage.setItem(AUTH_KEY, r);
+          } catch {
+            /* private mode: stays signed in until reload */
+          }
+        },
+        signOut: () => {
+          setAuth("out");
+          try {
+            sessionStorage.removeItem(AUTH_KEY);
+          } catch {
+            /* nothing stored */
+          }
+        },
         workspace,
         setWorkspace,
         agents,

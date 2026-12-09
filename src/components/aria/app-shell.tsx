@@ -15,7 +15,11 @@ import {
   Sun,
   X,
   Monitor,
+  LogOut,
+  UserRound,
 } from "lucide-react";
+import { toast } from "sonner";
+import { SignIn } from "@/components/aria/sign-in";
 import { useApp } from "@/lib/app-state";
 import { AriaMark } from "@/components/aria/logo";
 import { Tip } from "@/components/aria/tip";
@@ -91,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [peek, setPeek] = useState<ExperienceId | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
+  const { auth, signOut, role, setRole, theme, toggleTheme, workspace, setWorkspace, requests, decisions, agents: agentState } =
     useApp();
   const navigate = useNavigate();
   const router = useRouter();
@@ -494,28 +498,62 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className={cn("space-y-2 border-t border-white/5 py-3", mini ? "px-2.5" : "px-3")}>
           {footLink}
-          {mini ? (
-            <Tip label={`${r.person} · ${r.label}`} desc={`Sandbox · ${ws?.name ?? "All workspaces"}`}>
-              <div tabIndex={0} className="mx-auto grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line">
-                {r.initials}
-              </div>
-            </Tip>
-          ) : (
-            <div className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-panel-active/60 p-2.5 text-xs">
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary">{r.initials}</div>
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-[13px] font-medium">{r.person}</div>
-                <div className="flex items-center gap-1.5 truncate text-shell-muted">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
-                  Sandbox · {ws?.name ?? "All workspaces"}
-                </div>
-              </div>
-            </div>
-          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={`${r.person}, account menu`}
+              className={cn(
+                "w-full outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                mini ? "grid place-items-center rounded-full" : "rounded-xl",
+              )}
+            >
+              {mini ? (
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary ring-2 ring-shell-line hover:ring-primary/50">
+                  {r.initials}
+                </span>
+              ) : (
+                <span className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-panel-active/60 p-2.5 text-left text-xs transition-colors hover:bg-panel-active">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/20 text-[11px] font-semibold text-primary">{r.initials}</span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-[13px] font-medium">{r.person}</span>
+                    <span className="flex items-center gap-1.5 truncate text-shell-muted">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
+                      Sandbox · {ws?.name ?? "All workspaces"}
+                    </span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 -rotate-180 text-shell-muted" />
+                </span>
+              )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side={mini ? "right" : "top"} align={mini ? "end" : "start"} className="w-60">
+              <DropdownMenuLabel className="font-normal">
+                <div className="text-sm font-medium">{r.person}</div>
+                <div className="text-xs text-muted-foreground">{r.label} · Sandbox</div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to={"/control-centre/settings" as "/"} onClick={() => mobile && setMobileNav(false)}>
+                  <UserRound className="mr-2 h-4 w-4" /> Profile and preferences
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
+                  setMobileNav(false);
+                  signOut();
+                  toast.success("Signed out");
+                }}
+                className="text-destructive focus:text-destructive"
+              >
+                <LogOut className="mr-2 h-4 w-4" /> Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
     );
   };
+
+  if (auth !== "in") return auth === "out" ? <SignIn /> : <div className="min-h-screen bg-background" />;
 
   return (
     <TooltipProvider delayDuration={250} skipDelayDuration={150}>
