@@ -60,6 +60,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre",
             label: "Overview",
             icon: LayoutDashboard,
+            color: "#14b8a6",
             purpose: "What needs action, and the health of every workspace.",
             planned: [
               "Items waiting for a decision (approvals, incidents, releases)",
@@ -71,6 +72,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/approvals",
             label: "Approvals",
             icon: ClipboardCheck,
+            color: "#06b6d4",
             purpose: "Review rule, policy, learned-procedure and autonomy changes.",
           },
         ],
@@ -82,6 +84,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/rules",
             label: "Rules",
             icon: FileCog,
+            color: "#6366f1",
             purpose: "Rules and thresholds in force; propose a change and see its impact.",
             planned: [
               "Rules in force by workspace and bundle, with citations",
@@ -93,6 +96,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/policies",
             label: "Policies",
             icon: ShieldCheck,
+            color: "#a855f7",
             purpose: "Risk tiers and approval policies that every agent must follow.",
             planned: [
               "Risk tier for each action (e.g. submit_claim: High)",
@@ -104,6 +108,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/sentinel",
             label: "Governance Sentinel",
             icon: Activity,
+            color: "#ef4444",
             purpose: "Incidents, guardrails, egress and the kill switch.",
             planned: [
               "Open incidents and watchdog alerts",
@@ -115,6 +120,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/audit",
             label: "Audit Ledger",
             icon: ScrollText,
+            color: "#3b82f6",
             purpose: "Find any decision, replay it as known at the time, export the evidence.",
             planned: [
               "Search by decision ID, agent, rule or date",
@@ -131,6 +137,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/releases",
             label: "Releases",
             icon: Rocket,
+            color: "#f97316",
             purpose: "Bundles through staged, canary and production, with one-step rollback.",
           },
         ],
@@ -142,6 +149,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/integrations",
             label: "Integrations & MCP",
             icon: Plug,
+            color: "#22c55e",
             purpose: "Connections to systems of record, their scopes and health.",
             planned: [
               "Connection directory (EHR, clearinghouse, CRM, billing)",
@@ -153,6 +161,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/organisation",
             label: "Organization & Workspaces",
             icon: Building2,
+            color: "#eab308",
             purpose: "Client organizations, their workspaces and the bundles they run.",
             planned: [
               "Organization profile and sign-in",
@@ -164,6 +173,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/users",
             label: "Users & Access",
             icon: Users,
+            color: "#f43f5e",
             purpose: "People, roles and time-limited support access.",
             planned: [
               "Invite users and assign roles",
@@ -174,6 +184,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/deployment",
             label: "Infrastructure",
             icon: Server,
+            color: "#84cc16",
             purpose: "Environments, versions and platform health.",
             planned: [
               "Environments and the bundle version active in each",
@@ -184,6 +195,7 @@ export const EXPERIENCES: Record<
             to: "/control-centre/analytics",
             label: "Platform Analytics",
             icon: BarChart3,
+            color: "#d946ef",
             purpose: "Usage and outcomes across workspaces.",
             planned: ["Decisions handled, escalation rates and outcomes over time"],
           },
