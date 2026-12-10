@@ -22,7 +22,6 @@
  */
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import nodemailer from "nodemailer";
 
 import {
   canSignIn,
@@ -47,13 +46,13 @@ import {
   signInAttemptEmail,
   type Mail,
 } from "./emails";
+import { createMailer, smtpFromEnv } from "./mailer";
 import { CODE_TTL_MS, createOtpStore, isEmail, normalizeEmail } from "./otp-core";
 
 const env = process.env;
 const production = env["NODE_ENV"] === "production";
 const port = Number(env["OTP_PORT"] ?? 8787);
 const smtpHost = env["SMTP_HOST"];
-const from = env["OTP_FROM"] ?? "Aria <getstarted@ariax.ai>";
 const teamEmail = env["TEAM_EMAIL"] ?? "getstarted@ariax.ai";
 const appUrl = (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, "");
 const dbPath = env["OTP_DB_PATH"] ?? "data/aria.db";
@@ -68,24 +67,16 @@ const accounts = sqliteRepo(dbPath);
 const codes = createOtpStore(secret);
 setInterval(() => codes.sweep(), 60_000).unref();
 
-const mailer = smtpHost
-  ? nodemailer.createTransport({
-      host: smtpHost,
-      port: Number(env["SMTP_PORT"] ?? 587),
-      secure: Number(env["SMTP_PORT"] ?? 587) === 465,
-      auth: env["SMTP_USER"] ? { user: env["SMTP_USER"], pass: env["SMTP_PASS"] ?? "" } : undefined,
-    })
-  : null;
+const smtp = smtpFromEnv(env);
+const mailer = smtp ? createMailer(smtp) : null;
 
 async function send(to: string, mail: Mail) {
   if (!mailer) {
     console.log(`[mail] (no SMTP, not sent) to ${to}: ${mail.subject}\n${mail.text}\n`);
     return;
   }
-  const { fromName, replyTo, ...content } = mail;
-  // Team emails show who they're about ("ann@x.com via Aria") but are still sent from our address.
-  const sender = fromName ? { name: fromName, address: from.match(/<([^>]+)>/)?.[1] ?? from } : from;
-  await mailer.sendMail({ from: sender, to, ...(replyTo ? { replyTo } : {}), ...content });
+  await mailer(to, mail);
+  console.log(`[mail] sent to ${to}: ${mail.subject.replace(/\d{6}/g, "••••••")}`);
 }
 
 // Per-address limit on top of the per-email limits, against someone spraying many requests.

@@ -10,11 +10,11 @@
  *
  * On the sandbox server: sudo aria-accounts list   (see deploy/aria-accounts.sh)
  */
-import nodemailer from "nodemailer";
 
 import { decide, register } from "./accounts";
 import { sqliteRepo } from "./db";
 import { invitationEmail } from "./emails";
+import { createMailer, smtpFromEnv } from "./mailer";
 import { isEmail, normalizeEmail } from "./otp-core";
 
 const env = process.env;
@@ -49,12 +49,10 @@ if (cmd === "list") {
   console.log(`${email} is now ${updated.status}.`);
   if (updated.status === "approved") {
     const mail = invitationEmail(updated, (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, ""));
-    if (!env["SMTP_HOST"]) console.log(`(no SMTP) invitation not sent:\n${mail.text}`);
+    const smtp = smtpFromEnv(env);
+    if (!smtp) console.log(`(no SMTP) invitation not sent:\n${mail.text}`);
     else {
-      const port = Number(env["SMTP_PORT"] ?? 587);
-      await nodemailer
-        .createTransport({ host: env["SMTP_HOST"], port, secure: port === 465, auth: { user: env["SMTP_USER"] ?? "", pass: env["SMTP_PASS"] ?? "" } })
-        .sendMail({ from: env["OTP_FROM"] ?? "Aria <getstarted@ariax.ai>", to: updated.email, ...mail });
+      await createMailer(smtp)(updated.email, mail);
       console.log("Invitation emailed.");
     }
   }
