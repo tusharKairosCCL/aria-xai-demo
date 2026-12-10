@@ -128,6 +128,11 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           OTP_FROM: ${{ secrets.OTP_FROM }}
         run: |
+          # Secrets pasted into GitHub often carry a trailing newline or spaces: strip them, and the quotes.
+          trim() { local v="${1//$'\r'/}"; v="${v//$'\n'/}"; v="${v//\"/}"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
+          for k in OTP_SECRET SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS OTP_FROM; do
+            printf -v "$k" '%s' "$(trim "${!k}")"
+          done
           missing=""
           for k in OTP_SECRET SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS OTP_FROM; do
             [ -n "${!k}" ] || missing="$missing $k"
@@ -135,7 +140,7 @@ jobs:
           [ -z "$missing" ] || { echo "::error::Missing GitHub secrets:$missing"; exit 1; }
           {
             for k in OTP_SECRET SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS OTP_FROM; do
-              printf '%s="%s"\n' "$k" "${!k//\"/}"
+              printf '%s="%s"\n' "$k" "${!k}"
             done
             echo 'TEAM_EMAIL="getstarted@ariax.ai"'
             echo 'APP_URL="https://sandbox.ariax.ai"'

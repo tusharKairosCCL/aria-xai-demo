@@ -12,15 +12,18 @@ import type { Mail } from "./emails";
 
 export type SmtpSettings = { host: string; port: number; user?: string | undefined; pass?: string | undefined; from: string };
 
+/** A setting without surrounding spaces or line breaks (a pasted secret often ends with one). */
+export const setting = (env: NodeJS.ProcessEnv, key: string) => env[key]?.trim() || undefined;
+
 export function smtpFromEnv(env: NodeJS.ProcessEnv): SmtpSettings | null {
-  const host = env["SMTP_HOST"];
+  const host = setting(env, "SMTP_HOST");
   if (!host) return null;
   return {
     host,
-    port: Number(env["SMTP_PORT"] ?? 587),
-    user: env["SMTP_USER"],
-    pass: env["SMTP_PASS"],
-    from: env["OTP_FROM"] ?? "Aria <getstarted@ariax.ai>",
+    port: Number(setting(env, "SMTP_PORT") ?? 587),
+    user: setting(env, "SMTP_USER"),
+    pass: setting(env, "SMTP_PASS"),
+    from: setting(env, "OTP_FROM") ?? "Aria <getstarted@ariax.ai>",
   };
 }
 

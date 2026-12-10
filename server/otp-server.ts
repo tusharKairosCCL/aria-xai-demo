@@ -46,22 +46,22 @@ import {
   signInAttemptEmail,
   type Mail,
 } from "./emails";
-import { createMailer, smtpFromEnv } from "./mailer";
+import { createMailer, setting, smtpFromEnv } from "./mailer";
 import { CODE_TTL_MS, createOtpStore, isEmail, normalizeEmail } from "./otp-core";
 
 const env = process.env;
 const production = env["NODE_ENV"] === "production";
 const port = Number(env["OTP_PORT"] ?? 8787);
-const smtpHost = env["SMTP_HOST"];
+const smtpHost = setting(env, "SMTP_HOST");
 const teamEmail = env["TEAM_EMAIL"] ?? "getstarted@ariax.ai";
 const appUrl = (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, "");
 const dbPath = env["OTP_DB_PATH"] ?? "data/aria.db";
 
-if (production && (!smtpHost || !env["OTP_SECRET"] || !env["APP_URL"])) {
+if (production && (!smtpHost || !setting(env, "OTP_SECRET") || !env["APP_URL"])) {
   console.error("Aria access service: SMTP_HOST, OTP_SECRET and APP_URL are required in production.");
   process.exit(1);
 }
-const secret = env["OTP_SECRET"] ?? randomBytes(32).toString("hex");
+const secret = setting(env, "OTP_SECRET") ?? randomBytes(32).toString("hex");
 
 const accounts = sqliteRepo(dbPath);
 const codes = createOtpStore(secret);
