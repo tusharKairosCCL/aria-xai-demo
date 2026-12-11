@@ -8,6 +8,20 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
 import type { Account, AccountRepo } from "./accounts";
+import type { Link, LinkRepo } from "./links";
+
+// One connection per file, shared by the account and link stores.
+const opened = new Map<string, Database>();
+function open(path: string): Database {
+  let db = opened.get(path);
+  if (!db) {
+    mkdirSync(dirname(path), { recursive: true });
+    db = new Database(path, { create: true });
+    db.exec("PRAGMA journal_mode = WAL;");
+    opened.set(path, db);
+  }
+  return db;
+}
 
 type Row = {
   email: string;
@@ -29,9 +43,7 @@ const toAccount = (r: Row): Account => ({
 });
 
 export function sqliteRepo(path: string): AccountRepo {
-  mkdirSync(dirname(path), { recursive: true });
-  const db = new Database(path, { create: true });
-  db.exec("PRAGMA journal_mode = WAL;");
+  const db = open(path);
   db.exec(`CREATE TABLE IF NOT EXISTS accounts (
     email           TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
@@ -65,5 +77,59 @@ export function sqliteRepo(path: string): AccountRepo {
       }),
     list: () => all.all().map(toAccount),
     remove: (email) => del.run(email).changes > 0,
+  };
+}
+
+type LinkRow = { slug: string; name: string; sealed: string; enabled: number; created_at: number };
+const toLink = (r: LinkRow): Link => ({
+  slug: r.slug,
+  name: r.name,
+  sealed: r.sealed,
+  enabled: r.enabled === 1,
+  createdAt: r.created_at,
+});
+
+/** Partner sign-in links (/sridhar, /chad...) and when each was used. No customer details are kept. */
+export function sqliteLinkRepo(path: string): LinkRepo {
+  const db = open(path);
+  db.exec(`CREATE TABLE IF NOT EXISTS links (
+    slug       TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    sealed     TEXT NOT NULL,
+    enabled    INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS link_sign_ins (
+    slug TEXT NOT NULL,
+    at   INTEGER NOT NULL
+  )`);
+  const get = db.query<LinkRow, [string]>("SELECT * FROM links WHERE slug = ?");
+  const all = db.query<LinkRow, []>("SELECT * FROM links ORDER BY slug");
+  const del = db.query("DELETE FROM links WHERE slug = ?");
+  const upsert = db.query(`INSERT INTO links (slug, name, sealed, enabled, created_at)
+    VALUES ($slug, $name, $sealed, $enabled, $createdAt)
+    ON CONFLICT(slug) DO UPDATE SET name = excluded.name, sealed = excluded.sealed,
+      enabled = excluded.enabled, created_at = excluded.created_at`);
+  const log = db.query("INSERT INTO link_sign_ins (slug, at) VALUES (?, ?)");
+  const stats = db.query<{ count: number; last: number | null }, [string]>(
+    "SELECT COUNT(*) AS count, MAX(at) AS last FROM link_sign_ins WHERE slug = ?",
+  );
+  return {
+    get: (slug) => {
+      const r = get.get(slug);
+      return r ? toLink(r) : null;
+    },
+    save: (l) =>
+      void upsert.run({
+        $slug: l.slug,
+        $name: l.name,
+        $sealed: l.sealed,
+        $enabled: l.enabled ? 1 : 0,
+        $createdAt: l.createdAt,
+      }),
+    list: () => all.all().map(toLink),
+    remove: (slug) => del.run(slug).changes > 0,
+    logSignIn: (slug, at) => void log.run(slug, at),
+    signIns: (slug) => stats.get(slug) ?? { count: 0, last: null },
   };
 }

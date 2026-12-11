@@ -14,6 +14,14 @@ describe("App routing", () => {
     expect(router().matchRoutes("/").at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
+  it("matches the sign-in links: /kairos, and partner links such as /sridhar and /chad", () => {
+    const r = router();
+    expect(r.matchRoutes("/kairos").at(-1)?.routeId).toBe("/kairos");
+    expect(r.matchRoutes("/sridhar").at(-1)?.routeId).toBe("/$link");
+    expect(r.matchRoutes("/chad").at(-1)?.routeId).toBe("/$link");
+    expect(r.matchRoutes("/control-centre").at(-1)?.routeId).toBe("/control-centre/");
+  });
+
   it("matches a page for every link in both experiences' navigation", () => {
     const r = router();
     const links = Object.values(EXPERIENCES).flatMap((e) =>

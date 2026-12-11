@@ -9,9 +9,11 @@
  *   POST /api/otp/contact  { email }            → 200 { ok } · team emailed an invite link (unregistered only)
  *   GET  /api/otp/invite?token=…                → page to invite someone who tried to sign in unregistered
  *   POST /api/otp/invite   token, name, org     → creates the account as approved, emails the invitation
+ *   GET  /api/otp/link/<slug>                   → 200 { name } · who gives out codes for a partner link (/sridhar...)
+ *   POST /api/otp/link/<slug>/verify { code }   → 200 { ok, user } · code from the link owner's authenticator app
  * Errors are JSON { error }: bad-email, bad-name, bad-org, already-pending, already-approved,
  * not-registered, pending, declined, revoked, too-soon (with retryAfter), too-many, invalid,
- * expired, unavailable.
+ * expired, unavailable, not-found, used.
  *
  * Settings (environment; see .env.example): OTP_SECRET, OTP_FROM, TEAM_EMAIL, APP_URL,
  * OTP_DB_PATH, OTP_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS.
@@ -34,7 +36,7 @@ import {
   register,
   reviewToken,
 } from "./accounts";
-import { sqliteRepo } from "./db";
+import { sqliteLinkRepo, sqliteRepo } from "./db";
 import {
   codeEmail,
   esc,
@@ -47,7 +49,9 @@ import {
   type Mail,
 } from "./emails";
 import { createMailer, setting, smtpFromEnv } from "./mailer";
+import { createLinkGate } from "./links";
 import { CODE_TTL_MS, createOtpStore, isEmail, normalizeEmail } from "./otp-core";
+import { sealingKey } from "./totp";
 
 const env = process.env;
 const production = env["NODE_ENV"] === "production";
@@ -66,6 +70,10 @@ const secret = setting(env, "OTP_SECRET") ?? randomBytes(32).toString("hex");
 const accounts = sqliteRepo(dbPath);
 const codes = createOtpStore(secret);
 setInterval(() => codes.sweep(), 60_000).unref();
+if (!setting(env, "OTP_SECRET"))
+  console.warn("[aria] OTP_SECRET is not set: partner links made with `bun run accounts link add` will not open.");
+const links = createLinkGate(sqliteLinkRepo(dbPath), sealingKey(secret));
+setInterval(() => links.sweep(), 60_000).unref();
 
 const smtp = smtpFromEnv(env);
 const mailer = smtp ? createMailer(smtp) : null;
@@ -207,6 +215,27 @@ const server = createServer(async (req, res) => {
       return html(res, 200, page("Invited, but the email failed", `<p>${esc(email)} can sign in now, but the invitation email could not be sent. Let them know directly.</p>`));
     }
     return html(res, 200, page("Invitation sent", `<p>${esc(email)} can now sign in. An invitation has been emailed to them.</p>`));
+  }
+
+  // Partner links: /sridhar, /chad... The code comes from the link owner's authenticator app.
+  const linkPath = /^\/api\/otp\/link\/([^/]+)(\/verify)?$/.exec(path);
+  if (linkPath) {
+    const slug = linkPath[1]!; // links are [a-z0-9-] only, nothing to decode
+    if (!linkPath[2] && req.method === "GET") {
+      const info = links.info(slug);
+      return info ? json(res, 200, info) : json(res, 404, { error: "not-found" });
+    }
+    if (linkPath[2] && req.method === "POST") {
+      const body = await readBody(req);
+      const result = links.verify(slug, body["code"], clientIp(req));
+      if (result.ok) {
+        console.log(`[links] sign-in through /${slug}`);
+        return json(res, 200, result);
+      }
+      const status = { "not-found": 404, invalid: 400, used: 409, "too-many": 429, unavailable: 503 }[result.error];
+      return json(res, status, { error: result.error });
+    }
+    return json(res, 405, { error: "not-found" });
   }
 
   if (req.method !== "POST" || !["/api/otp/register", "/api/otp/send", "/api/otp/verify", "/api/otp/contact"].includes(path))

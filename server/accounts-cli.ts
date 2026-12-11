@@ -8,14 +8,27 @@
  *   bun run accounts revoke <email>                          an approved person loses access
  *   bun run accounts remove <email>                          deletes the account; the email counts as new again
  *
+ * Partner sign-in links (sandbox.ariax.ai/<slug>; the owner reads codes from an authenticator app).
+ * Need OTP_SECRET, the same value as the access service:
+ *   bun run accounts link list
+ *   bun run accounts link add <slug> "<owner name>"           prints a QR code for the owner to scan
+ *   bun run accounts link rotate <slug>                       new secret and QR code (lost phone); old codes stop
+ *   bun run accounts link disable <slug> | enable <slug>
+ *   bun run accounts link remove <slug>
+ *   bun run accounts link code <slug>                         current code, for testing or as a fallback
+ *
  * On the sandbox server: sudo aria-accounts list   (see deploy/aria-accounts.sh)
  */
 
+import QRCode from "qrcode";
+
 import { decide, register } from "./accounts";
-import { sqliteRepo } from "./db";
+import { sqliteLinkRepo, sqliteRepo } from "./db";
 import { invitationEmail } from "./emails";
 import { createMailer, smtpFromEnv } from "./mailer";
 import { isEmail, normalizeEmail } from "./otp-core";
+import { isLinkSlug, normalizeSlug, type Link } from "./links";
+import { codeAt, newSecret, otpauthUrl, seal, sealingKey, stepAt, unseal } from "./totp";
 
 const env = process.env;
 const repo = sqliteRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
@@ -30,7 +43,67 @@ function need(ok: boolean, msg: string): asserts ok {
   }
 }
 
-if (cmd === "list") {
+async function linkCommand(sub: string, slug: string, owner: string) {
+  const links = sqliteLinkRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
+  const otpSecret = (env["OTP_SECRET"] ?? "").trim();
+  const appUrl = (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, "");
+  if (sub === "list") {
+    const rows = links.list();
+    if (!rows.length) console.log("No partner links yet.");
+    for (const l of rows) {
+      const s = links.signIns(l.slug);
+      console.log(`${(l.enabled ? "on" : "off").padEnd(4)} ${`${appUrl}/${l.slug}`.padEnd(40)} codes from ${l.name} · ${s.count} sign-ins · last ${when(s.last)}`);
+    }
+    return;
+  }
+  need(!!otpSecret, "Set OTP_SECRET first (the same value the access service uses), e.g. in .env.local.");
+  const key = sealingKey(otpSecret);
+  need(isLinkSlug(slug), `Usage: link ${sub} <slug>  (lowercase letters, digits and -, not kairos/control-centre/agents)`);
+  const existing = links.get(slug);
+
+  const enrol = async (link: Link, secret: Buffer) => {
+    links.save(link);
+    const url = otpauthUrl("Aria sandbox", `/${link.slug}`, secret);
+    console.log(`\nLink: ${appUrl}/${link.slug}  (codes from ${link.name})\n`);
+    console.log(`${link.name}: scan this with an authenticator app (Google Authenticator, Microsoft Authenticator...):\n`);
+    console.log(await QRCode.toString(url, { type: "terminal", small: true }));
+    console.log(`Or type this setup key: ${url.match(/secret=([A-Z2-7]+)/)![1]}  (time-based, 6 digits)`);
+    console.log("\nShare the QR code or key with them privately; it is not shown again. Then ask them to read you a code");
+    console.log(`and check it with: link code ${link.slug}`);
+  };
+
+  if (sub === "add") {
+    need(!existing, `/${slug} already exists. Use: link rotate ${slug}`);
+    need(owner.trim().length >= 2, 'Usage: link add <slug> "<owner name>"');
+    const secret = newSecret();
+    await enrol({ slug, name: owner.trim(), sealed: seal(key, secret), enabled: true, createdAt: Date.now() }, secret);
+  } else if (sub === "rotate") {
+    need(!!existing, `No link /${slug}.`);
+    const secret = newSecret();
+    await enrol({ ...existing, sealed: seal(key, secret), createdAt: Date.now() }, secret);
+  } else if (sub === "disable" || sub === "enable") {
+    need(!!existing, `No link /${slug}.`);
+    links.save({ ...existing, enabled: sub === "enable" });
+    console.log(`/${slug} is now ${sub === "enable" ? "on" : "off"}.`);
+  } else if (sub === "remove") {
+    need(links.remove(slug), `No link /${slug}.`);
+    console.log(`Removed /${slug}.`);
+  } else if (sub === "code") {
+    need(!!existing, `No link /${slug}.`);
+    const secret = unseal(key, existing.sealed);
+    need(!!secret, `Can't open the secret for /${slug}: OTP_SECRET is not the one it was made with. Run: link rotate ${slug}`);
+    const left = 30 - (Math.floor(Date.now() / 1000) % 30);
+    console.log(`${codeAt(secret, stepAt(Date.now()))}  (changes in ${left}s)`);
+  } else {
+    console.error('Link commands: list | add <slug> "<owner>" | rotate <slug> | disable <slug> | enable <slug> | remove <slug> | code <slug>');
+    process.exit(1);
+  }
+}
+
+if (cmd === "link") {
+  const [, sub = "list", slug = "", owner = ""] = process.argv.slice(2);
+  await linkCommand(sub, normalizeSlug(slug), owner);
+} else if (cmd === "list") {
   const rows = repo.list();
   if (!rows.length) console.log("No accounts yet.");
   for (const a of rows)
@@ -61,6 +134,6 @@ if (cmd === "list") {
   need(repo.remove(email), `Nothing to remove: ${email} is not registered.`);
   console.log(`Removed ${email}. They can request access again.`);
 } else {
-  console.error("Commands: list | add <email> <name> <org> | approve <email> | decline <email> | revoke <email> | remove <email>");
+  console.error("Commands: list | add <email> <name> <org> | approve <email> | decline <email> | revoke <email> | remove <email> | link ...");
   process.exit(1);
 }
