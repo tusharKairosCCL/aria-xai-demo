@@ -9,6 +9,7 @@ import { dirname } from "node:path";
 
 import type { Account, AccountRepo } from "./accounts";
 import type { Link, LinkRepo } from "./links";
+import type { Session, SessionRepo } from "./sessions";
 
 // One connection per file, shared by the account and link stores.
 const opened = new Map<string, Database>();
@@ -134,5 +135,73 @@ export function sqliteLinkRepo(path: string): LinkRepo {
     },
     logSignIn: (slug, at) => void log.run(slug, at),
     signIns: (slug) => stats.get(slug) ?? { count: 0, last: null },
+  };
+}
+
+type SessionRow = {
+  id_hash: string;
+  kind: Session["kind"];
+  subject: string;
+  name: string;
+  email: string;
+  org: string;
+  created_at: number;
+  expires_at: number;
+  ended_at: number | null;
+};
+const toSession = (r: SessionRow): Session => ({
+  idHash: r.id_hash,
+  kind: r.kind,
+  subject: r.subject,
+  name: r.name,
+  email: r.email,
+  org: r.org,
+  createdAt: r.created_at,
+  expiresAt: r.expires_at,
+  endedAt: r.ended_at,
+});
+
+/** Sign-in sessions (server/sessions.ts). Holds a hash of each cookie token, never the token. */
+export function sqliteSessionRepo(path: string): SessionRepo {
+  const db = open(path);
+  db.exec(`CREATE TABLE IF NOT EXISTS sessions (
+    id_hash    TEXT PRIMARY KEY,
+    kind       TEXT NOT NULL CHECK (kind IN ('link','email')),
+    subject    TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    email      TEXT NOT NULL,
+    org        TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    ended_at   INTEGER
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS sessions_subject ON sessions (kind, subject)");
+  const insert = db.query(`INSERT INTO sessions (id_hash, kind, subject, name, email, org, created_at, expires_at, ended_at)
+    VALUES ($idHash, $kind, $subject, $name, $email, $org, $createdAt, $expiresAt, NULL)`);
+  const get = db.query<SessionRow, [string]>("SELECT * FROM sessions WHERE id_hash = ?");
+  const end = db.query("UPDATE sessions SET ended_at = ? WHERE id_hash = ? AND ended_at IS NULL");
+  const endFor = db.query(
+    "UPDATE sessions SET ended_at = ? WHERE kind = ? AND subject = ? AND ended_at IS NULL AND expires_at > ?",
+  );
+  const purge = db.query("DELETE FROM sessions WHERE COALESCE(ended_at, expires_at) < ?");
+  return {
+    create: (s) =>
+      void insert.run({
+        $idHash: s.idHash,
+        $kind: s.kind,
+        $subject: s.subject,
+        $name: s.name,
+        $email: s.email,
+        $org: s.org,
+        $createdAt: s.createdAt,
+        $expiresAt: s.expiresAt,
+      }),
+    get: (id) => {
+      const r = get.get(id);
+      return r ? toSession(r) : null;
+    },
+    end: (id, at) => void end.run(at, id),
+    endFor: (kind, subject, at) => endFor.run(at, kind, subject, at).changes,
+    purge: (before) => void purge.run(before),
   };
 }

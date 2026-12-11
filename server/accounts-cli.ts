@@ -28,7 +28,7 @@ import QRCode from "qrcode";
 import { writeFileSync } from "node:fs";
 
 import { decide, register } from "./accounts";
-import { sqliteLinkRepo, sqliteRepo } from "./db";
+import { sqliteLinkRepo, sqliteRepo, sqliteSessionRepo } from "./db";
 import { invitationEmail } from "./emails";
 import { createMailer, smtpFromEnv } from "./mailer";
 import { isEmail, normalizeEmail } from "./otp-core";
@@ -37,6 +37,12 @@ import { base32Decode, codeAt, newSecret, otpauthUrl, seal, sealingKey, stepAt, 
 
 const env = process.env;
 const repo = sqliteRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
+const sessions = sqliteSessionRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
+/** Ends open sessions at once (the access service reads the same database). */
+const endSessions = (kind: "link" | "email", subject: string) => {
+  const n = sessions.endFor(kind, subject, Date.now());
+  if (n) console.log(`Ended ${n} open session${n === 1 ? "" : "s"}.`);
+};
 const [cmd = "list", rawEmail = "", name = "", org = ""] = process.argv.slice(2);
 const email = normalizeEmail(rawEmail);
 const when = (t: number | null) => (t ? new Date(t).toISOString().replace("T", " ").slice(0, 16) : "-");
@@ -103,12 +109,15 @@ async function linkCommand(sub: string, slug: string, owner: string, png: string
     need(!!existing, `No link /${slug}.`);
     const secret = newSecret();
     await enrol({ ...existing, sealed: seal(key, secret), createdAt: Date.now() }, secret);
+    endSessions("link", slug);
   } else if (sub === "disable" || sub === "enable") {
     need(!!existing, `No link /${slug}.`);
     links.save({ ...existing, enabled: sub === "enable" });
+    if (sub === "disable") endSessions("link", slug);
     console.log(`/${slug} is now ${sub === "enable" ? "on" : "off"}.`);
   } else if (sub === "remove") {
     need(links.remove(slug), `No link /${slug}.`);
+    endSessions("link", slug);
     console.log(`Removed /${slug}.`);
   } else if (sub === "code") {
     need(!!existing, `No link /${slug}.`);
@@ -145,6 +154,7 @@ if (cmd === "link") {
   const updated = decide(repo, email, status, Date.now());
   need(!!updated, `Nothing changed: ${email} is ${repo.get(email)?.status ?? "not registered"}.`);
   console.log(`${email} is now ${updated.status}.`);
+  if (updated.status !== "approved") endSessions("email", email);
   if (updated.status === "approved") {
     const mail = invitationEmail(updated, (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, ""));
     const smtp = smtpFromEnv(env);
@@ -157,6 +167,7 @@ if (cmd === "link") {
 } else if (cmd === "remove") {
   need(isEmail(email), "Usage: remove <email>");
   need(repo.remove(email), `Nothing to remove: ${email} is not registered.`);
+  endSessions("email", email);
   console.log(`Removed ${email}. They can request access again.`);
 } else {
   console.error("Commands: list | add <email> <name> <org> | approve <email> | decline <email> | revoke <email> | remove <email> | link ...");

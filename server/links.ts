@@ -53,7 +53,8 @@ export function memoryLinkRepo(): LinkRepo {
 /** Paths the app itself uses; a link can't take them. */
 export const RESERVED_SLUGS = new Set(["control-centre", "agents", "api", "assets", "release.txt"]);
 export const SLUG_RE = /^[a-z][a-z0-9-]{1,31}$/;
-export const normalizeSlug = (slug: unknown) => (typeof slug === "string" ? slug.trim().toLowerCase() : "");
+export const normalizeSlug = (slug: unknown) =>
+  typeof slug === "string" ? slug.trim().toLowerCase() : "";
 export const isLinkSlug = (slug: string) => SLUG_RE.test(slug) && !RESERVED_SLUGS.has(slug);
 
 export const LOCK_MS = 15 * 60_000;
@@ -62,7 +63,12 @@ export const MAX_FAILS_PER_LINK = 30;
 
 export type VerifyResult =
   | { ok: true; user: { name: string; email: string; org: string } }
-  | { ok: false; error: "not-found" | "invalid" | "used" | "too-many" | "unavailable" };
+  | { ok: false; error: "not-found" | "invalid" | "used" | "unavailable"; retryAfter?: undefined }
+  | {
+      ok: false;
+      error: "too-many";
+      /** Seconds until a code can be tried again. */ retryAfter: number;
+    };
 
 export function createLinkGate(repo: LinkRepo, key: Buffer, now: () => number = Date.now) {
   const fails = new Map<string, number[]>();
@@ -85,11 +91,19 @@ export function createLinkGate(repo: LinkRepo, key: Buffer, now: () => number = 
       const link = live(slug);
       if (!link) return { ok: false, error: "not-found" };
       const byAddress = `${link.slug}|${address}`;
-      if (recent(byAddress).length >= MAX_FAILS_PER_ADDRESS || recent(link.slug).length >= MAX_FAILS_PER_LINK)
-        return { ok: false, error: "too-many" };
+      // Locked until enough of the failures in the window are older than LOCK_MS.
+      const lockedFor = (list: number[], max: number) =>
+        list.length >= max ? list[list.length - max]! + LOCK_MS - now() : 0;
+      const wait = Math.max(
+        lockedFor(recent(byAddress), MAX_FAILS_PER_ADDRESS),
+        lockedFor(recent(link.slug), MAX_FAILS_PER_LINK),
+      );
+      if (wait > 0) return { ok: false, error: "too-many", retryAfter: Math.ceil(wait / 1000) };
       const secret = unseal(key, link.sealed);
       if (!secret) {
-        console.error(`[links] cannot open the secret for /${link.slug}: was OTP_SECRET changed? Run: link rotate ${link.slug}`);
+        console.error(
+          `[links] cannot open the secret for /${link.slug}: was OTP_SECRET changed? Run: link rotate ${link.slug}`,
+        );
         return { ok: false, error: "unavailable" };
       }
       const step = typeof code === "string" ? matchStep(secret, code, now()) : null;

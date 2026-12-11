@@ -1,5 +1,6 @@
 # CI on every pull request and push; CD to the Aria sandbox server (https://sandbox.ariax.ai)
-# on push to main or feature/otp-sign-up (temporary, while the sign-in work is reviewed).
+# on push to main, feature/otp-sign-up or feature/new-otp-strategy (the last two temporary,
+# while the sign-in work is reviewed).
 #
 # Server: EC2 "aria-xai-demo" (us-east-2, Amazon Linux 2023). nginx serves the static SPA
 # build from /srv/aria (see /etc/nginx/conf.d/aria.conf); there is no app process.
@@ -13,7 +14,7 @@ name: CI/CD
 on:
   pull_request:
   push:
-    branches: [main, feature/otp-sign-up]
+    branches: [main, feature/otp-sign-up, feature/new-otp-strategy]
   workflow_dispatch:
 
 permissions:
@@ -65,7 +66,8 @@ jobs:
     needs: verify
     if: >-
       github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/otp-sign-up')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/otp-sign-up' ||
+       github.ref == 'refs/heads/feature/new-otp-strategy')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -171,6 +173,16 @@ jobs:
           # Access service through the public site (an invalid email sends nothing).
           answer=$(curl -sS -X POST -H 'Content-Type: application/json' -d '{"email":"x"}' https://sandbox.ariax.ai/api/otp/send || true)
           [[ $answer == *bad-email* ]] || { echo "::error::/api/otp not answering: $answer"; exit 1; }
+          # Sign-in links and sessions (no cookie: signed out; an unknown link: not found).
+          curl -fsS -o /dev/null https://sandbox.ariax.ai/kairos
+          answer=$(curl -sS https://sandbox.ariax.ai/api/otp/session || true)
+          [[ $answer == *signed-out* ]] || { echo "::error::/api/otp/session not answering: $answer"; exit 1; }
+          answer=$(curl -sS https://sandbox.ariax.ai/api/otp/link/no-such-link || true)
+          [[ $answer == *not-found* ]] || { echo "::error::/api/otp/link not answering: $answer"; exit 1; }
+          # Not a failure: the links are set up by hand after the first deploy (deploy/sign-in-links.md).
+          for link in kairos sridhar chad; do
+            curl -fsS -o /dev/null "https://sandbox.ariax.ai/api/otp/link/$link" || echo "::warning::/$link is not set up on the server yet"
+          done
           echo "Live: https://sandbox.ariax.ai (release $RELEASE)"
 
       - name: Clean up SSH key

@@ -121,8 +121,8 @@ export function EmailSignIn() {
   const verify = (value: string) =>
     value.length === 6
       ? run(async () => {
-          const user = await verifyCode(address, value);
-          signIn("superadmin", user);
+          const s = await verifyCode(address, value);
+          signIn("superadmin", s.user, s.endsAt);
         })
       : undefined;
 
@@ -400,7 +400,8 @@ function LinkSignIn({ slug }: { slug: string }) {
     setBusy(true);
     setError(null);
     try {
-      signIn("superadmin", await verifyLinkCode(slug, value, owner));
+      const s = await verifyLinkCode(slug, value, owner);
+      signIn("superadmin", s.user, s.endsAt);
     } catch (e) {
       setError(e instanceof OtpError ? e.message : "Something went wrong. Try again.");
       setCode("");

@@ -5,7 +5,13 @@
  * Secrets are stored sealed (AES-256-GCM) with a key derived from OTP_SECRET, so a copy of the
  * database alone does not let anyone make codes.
  */
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 export const STEP_SECONDS = 30;
 /** Codes from one step either side are accepted too, for phone clocks that are a little off. */

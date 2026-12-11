@@ -6,6 +6,7 @@
  * opens, it does not protect data.
  */
 import type { AccountUser } from "./app-state";
+import { endsAt } from "./session-api";
 
 /** `code` is the service's error key (e.g. "not-registered"), so screens can offer the right next step. */
 export class OtpError extends Error {
@@ -53,7 +54,7 @@ async function call(path: "register" | "send" | "verify" | "contact", body: Reco
   } catch {
     throw fail("network");
   }
-  const data = (await res.json().catch(() => ({}))) as { error?: string; user?: AccountUser };
+  const data = (await res.json().catch(() => ({}))) as { error?: string; user?: AccountUser; expiresIn?: number };
   if (res.ok) return data;
   throw fail(data.error ?? (res.status === 429 ? "too-many" : res.status >= 500 ? "network" : "unavailable"));
 }
@@ -67,9 +68,9 @@ export const contactAria = async (email: string) => void (await call("contact", 
 /** Emails a 6-digit code to `email` (approved accounts only). */
 export const sendCode = async (email: string) => void (await call("send", { email }));
 
-/** Checks `code`; resolves with the person's account details, throws OtpError otherwise. */
-export async function verifyCode(email: string, code: string): Promise<AccountUser> {
+/** Checks `code`; the server starts the session. Resolves with the account and when the session ends. */
+export async function verifyCode(email: string, code: string): Promise<{ user: AccountUser; endsAt: number }> {
   const data = await call("verify", { email, code });
-  if (!data.user) throw fail("unavailable");
-  return data.user;
+  if (!data.user || typeof data.expiresIn !== "number") throw fail("unavailable");
+  return { user: data.user, endsAt: endsAt(data.expiresIn) };
 }

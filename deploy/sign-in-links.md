@@ -22,12 +22,28 @@ code works once.
   (`/var/lib/aria-otp/aria.db`, tables `links` and `link_sign_ins`), locked with a key made from
   `OTP_SECRET`. Nothing is in git.
 - No new environment secrets. Do not change `OTP_SECRET`: the links would stop working until each
-  is rotated.
+  is rotated. In production it must be at least 32 characters (the service won't start otherwise).
 - Anyone with a QR code or setup key can make codes. Send them privately, delete them after
   scanning. Leaked or lost phone: `link rotate <name>`.
 
-Code: `server/totp.ts`, `server/links.ts`, `server/db.ts`, `src/lib/partner-link.ts`,
-`src/components/aria/sign-in.tsx`.
+## Sessions
+
+- A correct code starts a session on the server (table `sessions`). The browser gets only a random
+  token in a cookie (`aria_session`: HttpOnly, Secure, SameSite=Strict, sent only to `/api/otp`);
+  the database keeps a hash of it. The app asks `GET /api/otp/session` on every load, so editing
+  the browser's storage does not sign anyone in.
+- A session ends 30 minutes after sign-in, on sign-out, or at once when its link is disabled,
+  rotated or removed (or, for an email sign-in, the account is revoked or removed).
+- The site's own files, including the illustrative sample data, are still public; sessions guard
+  the app, not those files.
+
+Code: `server/totp.ts` (codes), `server/links.ts` (link rules), `server/sessions.ts`,
+`server/app.ts` (endpoints), `server/db.ts` (tables), `src/lib/partner-link.ts`,
+`src/lib/session-api.ts`, `src/lib/app-state.tsx`, `src/components/aria/sign-in.tsx`.
+Tests: `src/test/partner-links.test.ts`, `src/test/access-api.test.ts`.
+
+The server log (`sudo journalctl -u aria-otp`) records each sign-in, wrong code and lockout, with
+the link and the address.
 
 ## Commands
 
@@ -37,15 +53,17 @@ Locally `bun run accounts link ...` (needs `OTP_SECRET`); on the server `sudo ar
 link list                              links, sign-in counts, last sign-in
 link add <name> "<Owner>" [--png f]    new secret; prints the QR code (and saves it with --png)
 link import <name> "<Owner>"           setup key on stdin; keeps an already scanned QR code working
-link rotate <name> [--png f]           new secret and QR code; the old one stops at once
-link disable <name> | enable <name>
-link remove <name>
+link rotate <name> [--png f]           new secret and QR code; the old one and open sessions stop at once
+link disable <name> | enable <name>    disable also ends open sessions
+link remove <name>                     also ends open sessions
 link code <name>                       current code, to check against the owner's phone
 ```
 
 ## Putting it on the sandbox server
 
-1. Deploy the branch (CI/CD deploys `main` and the branches listed in `.github/workflows/ci-cd.yml`).
+1. Deploy the branch (CI/CD deploys `main` and the branches listed in `.github/workflows/ci-cd.yml`,
+   currently including `feature/new-otp-strategy`). The smoke test warns, without failing, about
+   links not set up yet.
 2. Load the Sridhar and Chad keys made beforehand, so the QR codes they already scanned keep
    working. The keys are in `data/sign-in-links/setup-keys.txt` on Vishal's PC (git-ignored):
    ```

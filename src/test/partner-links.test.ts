@@ -65,8 +65,20 @@ describe("Partner sign-in links", () => {
   const setup = (enabled = true) => {
     let t = 1_700_000_000_000;
     const repo = memoryLinkRepo();
-    repo.save({ slug: "sridhar", name: "Sridhar", sealed: seal(key, secret), enabled, createdAt: t });
-    repo.save({ slug: "chad", name: "Chad", sealed: seal(key, newSecret()), enabled: true, createdAt: t });
+    repo.save({
+      slug: "sridhar",
+      name: "Sridhar",
+      sealed: seal(key, secret),
+      enabled,
+      createdAt: t,
+    });
+    repo.save({
+      slug: "chad",
+      name: "Chad",
+      sealed: seal(key, newSecret()),
+      enabled: true,
+      createdAt: t,
+    });
     const gate = createLinkGate(repo, key, () => t);
     return { repo, gate, now: () => t, advance: (ms: number) => (t += ms) };
   };
@@ -76,7 +88,8 @@ describe("Partner sign-in links", () => {
   it("keeps app paths out of links", () => {
     expect(isLinkSlug("sridhar")).toBe(true);
     expect(isLinkSlug("kairos")).toBe(true);
-    for (const s of ["control-centre", "agents", "api", "Sridhar", "a", ""]) expect(isLinkSlug(s)).toBe(false);
+    for (const s of ["control-centre", "agents", "api", "Sridhar", "a", ""])
+      expect(isLinkSlug(s)).toBe(false);
   });
 
   it("names the link's owner, and nothing for unknown or switched-off links", () => {
@@ -84,7 +97,10 @@ describe("Partner sign-in links", () => {
     expect(setup().gate.info("SRIDHAR")).toEqual({ name: "Sridhar" });
     expect(setup().gate.info("nobody")).toBeNull();
     expect(setup(false).gate.info("sridhar")).toBeNull();
-    expect(setup(false).gate.verify("sridhar", current(Date.now()), "1.1.1.1")).toEqual({ ok: false, error: "not-found" });
+    expect(setup(false).gate.verify("sridhar", current(Date.now()), "1.1.1.1")).toEqual({
+      ok: false,
+      error: "not-found",
+    });
   });
 
   it("signs in with the owner's current code, once, and logs it", () => {
@@ -103,8 +119,14 @@ describe("Partner sign-in links", () => {
   it("locks an address out after 5 wrong codes, for 15 minutes", () => {
     const { gate, now, advance } = setup();
     for (let i = 0; i < MAX_FAILS_PER_ADDRESS; i++)
-      expect(gate.verify("sridhar", wrong(current(now())), "1.1.1.1")).toEqual({ ok: false, error: "invalid" });
-    expect(gate.verify("sridhar", current(now()), "1.1.1.1")).toEqual({ ok: false, error: "too-many" });
+      expect(gate.verify("sridhar", wrong(current(now())), "1.1.1.1")).toEqual({
+        ok: false,
+        error: "invalid",
+      });
+    expect(gate.verify("sridhar", current(now()), "1.1.1.1")).toMatchObject({
+      ok: false,
+      error: "too-many",
+    });
     expect(gate.verify("sridhar", current(now()), "2.2.2.2").ok).toBe(true);
     advance(LOCK_MS + 60_000);
     expect(gate.verify("sridhar", current(now()), "1.1.1.1").ok).toBe(true);
@@ -112,14 +134,21 @@ describe("Partner sign-in links", () => {
 
   it("locks the whole link after 30 wrong codes from anywhere", () => {
     const { gate, now } = setup();
-    for (let i = 0; i < MAX_FAILS_PER_LINK; i++) gate.verify("sridhar", wrong(current(now())), `10.0.0.${i}`);
-    expect(gate.verify("sridhar", current(now()), "9.9.9.9")).toEqual({ ok: false, error: "too-many" });
+    for (let i = 0; i < MAX_FAILS_PER_LINK; i++)
+      gate.verify("sridhar", wrong(current(now())), `10.0.0.${i}`);
+    expect(gate.verify("sridhar", current(now()), "9.9.9.9")).toMatchObject({
+      ok: false,
+      error: "too-many",
+    });
     expect(gate.verify("chad", "000000", "9.9.9.9").ok).toBe(false);
   });
 
   it("reports a secret it cannot open instead of rejecting every code", () => {
     const { repo, now } = setup();
     const gate = createLinkGate(repo, sealingKey("changed"), now);
-    expect(gate.verify("sridhar", current(now()), "1.1.1.1")).toEqual({ ok: false, error: "unavailable" });
+    expect(gate.verify("sridhar", current(now()), "1.1.1.1")).toEqual({
+      ok: false,
+      error: "unavailable",
+    });
   });
 });

@@ -11,7 +11,9 @@ import {
   type Role,
   type WorkspaceId,
 } from "./aria-data";
-import { SESSION_MS, SIGNED_IN_AT_KEY, WARN_BEFORE_MS, sessionState } from "./session-timeout";
+import { rememberEntry } from "./partner-link";
+import { endSession, fetchSession } from "./session-api";
+import { WARN_BEFORE_MS } from "./session-timeout";
 
 /** Simulated run state of an agent, changed by the agent controls in Agent Space. */
 export type AgentRunState = "Running" | "Paused" | "Stopped";
@@ -24,7 +26,8 @@ type Ctx = {
   auth: "unknown" | "out" | "in";
   /** The signed-in person; null until sign-in. */
   user: AccountUser | null;
-  signIn: (role: Role, user: AccountUser) => void;
+  /** After the server accepted a code; `endsAt` is when its 30-minute session ends (local clock). */
+  signIn: (role: Role, user: AccountUser, endsAt: number) => void;
   /** Ends the sign-in; "expired" when the 30-minute session ran out. */
   signOut: (reason?: "expired") => void;
   /** Why the last sign-in ended, shown on the sign-in screen; null after a manual sign-out. */
@@ -56,18 +59,8 @@ type Ctx = {
 };
 export type RuleDraft = { yaml: string; source?: string | undefined; saved: string };
 const AppCtx = createContext<Ctx | null>(null);
-const AUTH_KEY = "aria-sandbox-signed-in";
-const USER_KEY = "aria-sandbox-user";
-const readUser = (raw: string | null): AccountUser | null => {
-  try {
-    const u = raw ? (JSON.parse(raw) as Partial<AccountUser>) : null;
-    return u && typeof u.name === "string" && typeof u.email === "string"
-      ? { name: u.name, email: u.email, org: u.org ?? "" }
-      : null;
-  } catch {
-    return null;
-  }
-};
+/** The persona being viewed, kept for this tab. The sign-in itself lives on the server. */
+const ROLE_KEY = "aria-sandbox-signed-in";
 
 const ROLE_KEYS = Object.keys(ROLES) as Role[];
 const initialAgents = () =>
@@ -79,57 +72,54 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>("superadmin");
   const [auth, setAuth] = useState<"unknown" | "out" | "in">("unknown");
   const [user, setUser] = useState<AccountUser | null>(null);
-  const [signedInAt, setSignedInAt] = useState<number | null>(null);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [signedOutReason, setSignedOutReason] = useState<"expired" | null>(null);
 
-  const clearSession = () => {
-    try {
-      sessionStorage.removeItem(AUTH_KEY);
-      sessionStorage.removeItem(USER_KEY);
-      sessionStorage.removeItem(SIGNED_IN_AT_KEY);
-    } catch {
-      /* nothing stored */
-    }
-  };
   const signOut = (reason?: "expired") => {
     setAuth("out");
     setUser(null);
-    setSignedInAt(null);
+    setEndsAt(null);
     setSignedOutReason(reason ?? null);
     toast.dismiss("session-warning");
-    clearSession();
+    try {
+      sessionStorage.removeItem(ROLE_KEY);
+    } catch {
+      /* nothing stored */
+    }
+    void endSession();
   };
 
-  // Sign-in lasts for this browser tab only, and at most SESSION_MS from sign-in.
+  // Ask the access service whether this browser has a session (a cookie scripts can't read or forge).
   useEffect(() => {
-    let saved: string | null = null;
-    let savedUser: AccountUser | null = null;
-    let savedAt = NaN;
-    try {
-      saved = sessionStorage.getItem(AUTH_KEY);
-      savedUser = readUser(sessionStorage.getItem(USER_KEY));
-      savedAt = Number(sessionStorage.getItem(SIGNED_IN_AT_KEY));
-    } catch {
-      saved = null;
-    }
-    if (saved && saved in ROLES && savedUser) {
-      if (sessionState(savedAt, Date.now()) === "expired") {
-        clearSession();
-        setSignedOutReason("expired");
+    let live = true;
+    void fetchSession().then((answer) => {
+      if (!live) return;
+      if (!answer.ok) {
+        if (answer.reason === "expired") setSignedOutReason("expired");
         setAuth("out");
         return;
       }
-      setRole(saved as Role);
-      setUser(savedUser);
-      setSignedInAt(savedAt);
+      let saved: string | null = null;
+      try {
+        saved = sessionStorage.getItem(ROLE_KEY);
+      } catch {
+        saved = null;
+      }
+      if (saved && saved in ROLES) setRole(saved as Role);
+      if (answer.session.link) rememberEntry(answer.session.link);
+      setUser(answer.session.user);
+      setEndsAt(answer.session.endsAt);
       setAuth("in");
-    } else setAuth("out");
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   // Warn WARN_BEFORE_MS before the end, then sign out when the session runs out.
   useEffect(() => {
-    if (auth !== "in" || signedInAt === null) return;
-    const left = signedInAt + SESSION_MS - Date.now();
+    if (auth !== "in" || endsAt === null) return;
+    const left = endsAt - Date.now();
     const warn = setTimeout(
       () =>
         toast.warning("You'll be signed out in 2 minutes", {
@@ -146,7 +136,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
     // signOut only sets state; re-running on its identity would restart the timers every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth, signedInAt]);
+  }, [auth, endsAt]);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [workspace, setWorkspace] = useState<WorkspaceId>("rcm");
   const [agents, setAgents] = useState<Record<string, AgentState>>(initialAgents);
@@ -212,7 +202,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setRole: (r) => {
           setRole(r);
           try {
-            if (auth === "in") sessionStorage.setItem(AUTH_KEY, r);
+            if (auth === "in") sessionStorage.setItem(ROLE_KEY, r);
           } catch {
             /* not stored */
           }
@@ -221,19 +211,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
         auth,
         user,
-        signIn: (r, u) => {
-          const at = Date.now();
+        signIn: (r, u, end) => {
           setRole(r);
           setUser(u);
-          setSignedInAt(at);
+          setEndsAt(end);
           setSignedOutReason(null);
           setAuth("in");
           try {
-            sessionStorage.setItem(AUTH_KEY, r);
-            sessionStorage.setItem(USER_KEY, JSON.stringify(u));
-            sessionStorage.setItem(SIGNED_IN_AT_KEY, String(at));
+            sessionStorage.setItem(ROLE_KEY, r);
           } catch {
-            /* private mode: stays signed in until reload */
+            /* private mode: the persona resets on reload */
           }
         },
         signOut,

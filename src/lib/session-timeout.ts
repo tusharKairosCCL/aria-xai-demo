@@ -1,12 +1,10 @@
 /**
  * A sign-in lasts SESSION_MS (30 minutes) from the moment the code is confirmed, whether or not
- * the person is active. A warning shows WARN_BEFORE_MS before the end; then they sign in again.
+ * the person is active. The access service holds the session and enforces the limit
+ * (server/sessions.ts); the screen shows a warning WARN_BEFORE_MS before the end, then signs out.
  */
 export const SESSION_MS = 30 * 60_000;
 export const WARN_BEFORE_MS = 2 * 60_000;
-
-/** When this tab's sign-in started, so a reload after the limit does not reopen the app. */
-export const SIGNED_IN_AT_KEY = "aria-sandbox-signed-in-at";
 
 export type SessionState = "active" | "warn" | "expired";
 

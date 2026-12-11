@@ -4,6 +4,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 // Control Centre, the default home of the Aria UI.
 export const Route = createFileRoute("/")({
   beforeLoad: () => {
-    throw redirect({ to: "/kairos" });
+    throw redirect({ to: "/$link", params: { link: "kairos" } });
   },
 });
