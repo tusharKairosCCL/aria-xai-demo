@@ -26,7 +26,7 @@ bun run build
 - `src/lib/aria-data.ts`, `src/lib/app-state.tsx` — seeded data, personas and persisted UI state
 - `parked/` — Build Studio screens from the first version; not routed or built
 - `server/` — access service (bun): access requests, review links, invitations, email sign-in codes; accounts in SQLite (`server/db.ts`). Run `bun run otp-server` next to `bun run dev`; manage accounts with `bun run accounts`. Settings in `.env.local` (see `.env.example`); server setup in `deploy/README.md`
-- Sign-in links: `/kairos` (where `/` goes), `/sridhar` and `/chad`; each link's owner gives the customer a code from their authenticator app. The email sign-in is kept in code but not shown on any link (`server/links.ts`, `server/totp.ts`, `src/lib/partner-link.ts`). Make links with `bun run accounts link add <slug> "<owner>"` (needs `OTP_SECRET`)
+- Sign-in links: `/kairos` (where `/` goes), `/sridhar` and `/chad`; each link's owner gives the customer a code from their authenticator app. The email sign-in is kept in code but not shown on any link (`server/links.ts`, `server/totp.ts`, `src/lib/partner-link.ts`). Commands, server rollout and owner setup steps: `deploy/sign-in-links.md`
 - `src/components/aria/sign-in.tsx` — sign in with a link's authenticator code (the email sign-in is kept but unused); `src/lib/session-timeout.ts` — sessions end 30 minutes after sign-in
 
 ## Direction (30 Nov 2026)

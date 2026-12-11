@@ -128,7 +128,10 @@ export function sqliteLinkRepo(path: string): LinkRepo {
         $createdAt: l.createdAt,
       }),
     list: () => all.all().map(toLink),
-    remove: (slug) => del.run(slug).changes > 0,
+    remove: (slug) => {
+      db.query("DELETE FROM link_sign_ins WHERE slug = ?").run(slug);
+      return del.run(slug).changes > 0;
+    },
     logSignIn: (slug, at) => void log.run(slug, at),
     signIns: (slug) => stats.get(slug) ?? { count: 0, last: null },
   };

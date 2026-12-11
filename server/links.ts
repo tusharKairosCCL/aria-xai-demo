@@ -24,6 +24,7 @@ export interface LinkRepo {
   get(slug: string): Link | null;
   save(link: Link): void;
   list(): Link[];
+  /** Deletes the link and its sign-in history. */
   remove(slug: string): boolean;
   /** Records a successful sign-in through the link. */
   logSignIn(slug: string, at: number): void;
@@ -37,7 +38,10 @@ export function memoryLinkRepo(): LinkRepo {
     get: (slug) => links.get(slug) ?? null,
     save: (l) => void links.set(l.slug, { ...l }),
     list: () => [...links.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
-    remove: (slug) => links.delete(slug),
+    remove: (slug) => {
+      for (let i = log.length - 1; i >= 0; i--) if (log[i]!.slug === slug) log.splice(i, 1);
+      return links.delete(slug);
+    },
     logSignIn: (slug, at) => void log.push({ slug, at }),
     signIns: (slug) => {
       const mine = log.filter((e) => e.slug === slug);

@@ -12,6 +12,9 @@
  * Need OTP_SECRET, the same value as the access service:
  *   bun run accounts link list
  *   bun run accounts link add <slug> "<owner name>"           prints a QR code for the owner to scan
+ *   bun run accounts link import <slug> "<owner name>"        reads an existing setup key from stdin, so a QR
+ *                                                             code already scanned keeps working (e.g. on the server)
+ *   add/rotate/import take --png <file> to also save the QR code as an image (keep it private, delete after use)
  *   bun run accounts link rotate <slug>                       new secret and QR code (lost phone); old codes stop
  *   bun run accounts link disable <slug> | enable <slug>
  *   bun run accounts link remove <slug>
@@ -22,13 +25,15 @@
 
 import QRCode from "qrcode";
 
+import { writeFileSync } from "node:fs";
+
 import { decide, register } from "./accounts";
 import { sqliteLinkRepo, sqliteRepo } from "./db";
 import { invitationEmail } from "./emails";
 import { createMailer, smtpFromEnv } from "./mailer";
 import { isEmail, normalizeEmail } from "./otp-core";
 import { isLinkSlug, normalizeSlug, type Link } from "./links";
-import { codeAt, newSecret, otpauthUrl, seal, sealingKey, stepAt, unseal } from "./totp";
+import { base32Decode, codeAt, newSecret, otpauthUrl, seal, sealingKey, stepAt, unseal } from "./totp";
 
 const env = process.env;
 const repo = sqliteRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
@@ -43,7 +48,7 @@ function need(ok: boolean, msg: string): asserts ok {
   }
 }
 
-async function linkCommand(sub: string, slug: string, owner: string) {
+async function linkCommand(sub: string, slug: string, owner: string, png: string | null) {
   const links = sqliteLinkRepo(env["OTP_DB_PATH"] ?? "data/aria.db");
   const otpSecret = (env["OTP_SECRET"] ?? "").trim();
   const appUrl = (env["APP_URL"] ?? "http://localhost:8080").replace(/\/$/, "");
@@ -67,6 +72,10 @@ async function linkCommand(sub: string, slug: string, owner: string) {
     console.log(`\nLink: ${appUrl}/${link.slug}  (codes from ${link.name})\n`);
     console.log(`${link.name}: scan this with an authenticator app (Google Authenticator, Microsoft Authenticator...):\n`);
     console.log(await QRCode.toString(url, { type: "terminal", small: true }));
+    if (png) {
+      writeFileSync(png, await QRCode.toBuffer(url, { width: 360, margin: 2 }));
+      console.log(`QR code also saved to ${png}`);
+    }
     console.log(`Or type this setup key: ${url.match(/secret=([A-Z2-7]+)/)![1]}  (time-based, 6 digits)`);
     console.log("\nShare the QR code or key with them privately; it is not shown again. Then ask them to read you a code");
     console.log(`and check it with: link code ${link.slug}`);
@@ -76,6 +85,19 @@ async function linkCommand(sub: string, slug: string, owner: string) {
     need(!existing, `/${slug} already exists. Use: link rotate ${slug}`);
     need(owner.trim().length >= 2, 'Usage: link add <slug> "<owner name>"');
     const secret = newSecret();
+    await enrol({ slug, name: owner.trim(), sealed: seal(key, secret), enabled: true, createdAt: Date.now() }, secret);
+  } else if (sub === "import") {
+    need(!existing, `/${slug} already exists. Remove it first: link remove ${slug}`);
+    need(owner.trim().length >= 2, 'Usage: echo <setup key> | link import <slug> "<owner name>"');
+    let secret: Buffer | null = null;
+    try {
+      let input = "";
+      for await (const chunk of process.stdin) input += String(chunk);
+      secret = base32Decode(input.trim());
+    } catch {
+      secret = null;
+    }
+    need(!!secret && secret.length >= 16, "Pass the setup key (letters A-Z and 2-7) on stdin.");
     await enrol({ slug, name: owner.trim(), sealed: seal(key, secret), enabled: true, createdAt: Date.now() }, secret);
   } else if (sub === "rotate") {
     need(!!existing, `No link /${slug}.`);
@@ -95,14 +117,17 @@ async function linkCommand(sub: string, slug: string, owner: string) {
     const left = 30 - (Math.floor(Date.now() / 1000) % 30);
     console.log(`${codeAt(secret, stepAt(Date.now()))}  (changes in ${left}s)`);
   } else {
-    console.error('Link commands: list | add <slug> "<owner>" | rotate <slug> | disable <slug> | enable <slug> | remove <slug> | code <slug>');
+    console.error('Link commands: list | add <slug> "<owner>" | import <slug> "<owner>" (key on stdin) | rotate <slug> | disable <slug> | enable <slug> | remove <slug> | code <slug>');
     process.exit(1);
   }
 }
 
 if (cmd === "link") {
-  const [, sub = "list", slug = "", owner = ""] = process.argv.slice(2);
-  await linkCommand(sub, normalizeSlug(slug), owner);
+  const args = process.argv.slice(3);
+  const at = args.indexOf("--png");
+  const png = at >= 0 ? (args.splice(at, 2)[1] ?? null) : null;
+  const [sub = "list", slug = "", owner = ""] = args;
+  await linkCommand(sub, normalizeSlug(slug), owner, png);
 } else if (cmd === "list") {
   const rows = repo.list();
   if (!rows.length) console.log("No accounts yet.");
