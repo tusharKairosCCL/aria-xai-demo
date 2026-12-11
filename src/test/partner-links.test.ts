@@ -75,7 +75,8 @@ describe("Partner sign-in links", () => {
 
   it("keeps app paths out of links", () => {
     expect(isLinkSlug("sridhar")).toBe(true);
-    for (const s of ["kairos", "control-centre", "agents", "api", "Sridhar", "a", ""]) expect(isLinkSlug(s)).toBe(false);
+    expect(isLinkSlug("kairos")).toBe(true);
+    for (const s of ["control-centre", "agents", "api", "Sridhar", "a", ""]) expect(isLinkSlug(s)).toBe(false);
   });
 
   it("names the link's owner, and nothing for unknown or switched-off links", () => {

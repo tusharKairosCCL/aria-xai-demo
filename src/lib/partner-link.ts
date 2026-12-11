@@ -1,7 +1,6 @@
 /**
- * Sign-in links. sandbox.ariax.ai/kairos (and /) is the email sign-in for invited accounts;
- * any other top-level path, such as /sridhar or /chad, is a partner link: its owner shares it
- * and reads the customer a code from their authenticator app (server/links.ts).
+ * Sign-in links: sandbox.ariax.ai/kairos (where / goes), /sridhar and /chad. Each link's owner
+ * shares it and reads the customer a code from their authenticator app (server/links.ts).
  *
  * The link someone came in through is remembered for this tab, so when the 30-minute session
  * ends they are asked for the same kind of code again.

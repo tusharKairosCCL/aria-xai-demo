@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LinkRouteImport } from './routes/$link'
-import { Route as KairosRouteImport } from './routes/kairos'
 import { Route as AgentsIndexRouteImport } from './routes/agents/index'
 import { Route as AgentsAgentIdRouteImport } from './routes/agents/$agentId'
 import { Route as ControlCentreIndexRouteImport } from './routes/control-centre/index'
@@ -38,11 +37,6 @@ const IndexRoute = IndexRouteImport.update({
 const LinkRoute = LinkRouteImport.update({
   id: '/$link',
   path: '/$link',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KairosRoute = KairosRouteImport.update({
-  id: '/kairos',
-  path: '/kairos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgentsIndexRoute = AgentsIndexRouteImport.update({
@@ -136,7 +130,6 @@ const AgentsCoreEngineRoute = AgentsCoreEngineRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$link': typeof LinkRoute
-  '/kairos': typeof KairosRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
@@ -158,7 +151,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$link': typeof LinkRoute
-  '/kairos': typeof KairosRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
@@ -181,7 +173,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$link': typeof LinkRoute
-  '/kairos': typeof KairosRoute
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/control-centre/$section': typeof ControlCentreSectionRoute
   '/control-centre/analytics': typeof ControlCentreAnalyticsRoute
@@ -205,7 +196,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$link'
-    | '/kairos'
     | '/agents/$agentId'
     | '/control-centre/$section'
     | '/control-centre/analytics'
@@ -227,7 +217,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$link'
-    | '/kairos'
     | '/agents/$agentId'
     | '/control-centre/$section'
     | '/control-centre/analytics'
@@ -249,7 +238,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$link'
-    | '/kairos'
     | '/agents/$agentId'
     | '/control-centre/$section'
     | '/control-centre/analytics'
@@ -272,7 +260,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LinkRoute: typeof LinkRoute
-  KairosRoute: typeof KairosRoute
   AgentsAgentIdRoute: typeof AgentsAgentIdRoute
   ControlCentreSectionRoute: typeof ControlCentreSectionRoute
   ControlCentreAnalyticsRoute: typeof ControlCentreAnalyticsRoute
@@ -306,13 +293,6 @@ declare module '@tanstack/react-router' {
       path: '/$link'
       fullPath: '/$link'
       preLoaderRoute: typeof LinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/kairos': {
-      id: '/kairos'
-      path: '/kairos'
-      fullPath: '/kairos'
-      preLoaderRoute: typeof KairosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agents/': {
@@ -440,7 +420,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LinkRoute: LinkRoute,
-  KairosRoute: KairosRoute,
   AgentsAgentIdRoute: AgentsAgentIdRoute,
   ControlCentreSectionRoute: ControlCentreSectionRoute,
   ControlCentreAnalyticsRoute: ControlCentreAnalyticsRoute,

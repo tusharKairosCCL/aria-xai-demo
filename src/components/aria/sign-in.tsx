@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useApp } from "@/lib/app-state";
 import { OtpError, contactAria, maskEmail, requestAccess, sendCode, verifyCode } from "@/lib/email-otp";
-import { KAIROS, linkOwner, rememberEntry, rememberedEntry, verifyLinkCode } from "@/lib/partner-link";
+import { linkOwner, rememberEntry, rememberedEntry, verifyLinkCode } from "@/lib/partner-link";
 import { cn } from "@/lib/utils";
 
 const LOGO = `${import.meta.env.BASE_URL}aria-logo-white.png`;
@@ -31,14 +31,13 @@ const EMAIL_POINTS: [typeof ShieldCheck, string][] = [
 ];
 
 /**
- * The sign-in screen for the link this tab came in through: /kairos (or /) is the email sign-in,
- * a partner link such as /sridhar asks for a code from that partner (see src/lib/partner-link.ts).
+ * The sign-in screen for the link this tab came in through (/kairos, where / goes, /sridhar or
+ * /chad): it asks for a code from that link's owner (see src/lib/partner-link.ts).
  */
 export function SignIn() {
   const fromPath = useRouterState({
     select: (st) => {
       const m = st.matches.at(-1);
-      if (m?.routeId === "/kairos") return KAIROS;
       if (m?.routeId === "/$link") return String((m.params as { link?: string }).link ?? "").toLowerCase();
       return "";
     },
@@ -47,14 +46,17 @@ export function SignIn() {
     if (fromPath) rememberEntry(fromPath);
   }, [fromPath]);
   const entry = fromPath || rememberedEntry();
-  return entry === KAIROS ? <EmailSignIn /> : <LinkSignIn key={entry} slug={entry} />;
+  return <LinkSignIn key={entry} slug={entry} />;
 }
 
 /**
+ * Email sign-in. Not shown on any link at the moment (every link uses authenticator codes);
+ * kept so it can be put back on a link.
+ *
  * Access is by invitation. New people request access (the Aria team is emailed and approves);
  * approved people sign in with a one-time code by email. Everyone starts as Super Admin and can switch persona.
  */
-function EmailSignIn() {
+export function EmailSignIn() {
   const { signIn, signedOutReason } = useApp();
   const [mode, setMode] = useState<Mode>("signin");
   const [step, setStep] = useState<"details" | "code" | "requested" | "contacted">("details");

@@ -1,9 +1,8 @@
 /**
- * Partner sign-in links: sandbox.ariax.ai/<slug>, e.g. /sridhar or /chad.
+ * Sign-in links: sandbox.ariax.ai/<slug>, i.e. /kairos (the default), /sridhar and /chad.
  *
  * The link's owner shares it with a customer and reads them the current 6-digit code from their
- * authenticator app. The code opens a 30-minute session (the same as an email sign-in).
- * /kairos is not a partner link: it is the email sign-in for invited accounts.
+ * authenticator app. The code opens a 30-minute session.
  *
  * Rules: a code works once per link (a second customer waits for the next code); 5 wrong codes
  * from one address lock that address out of the link for 15 minutes; 30 wrong codes on a link
@@ -48,7 +47,7 @@ export function memoryLinkRepo(): LinkRepo {
 }
 
 /** Paths the app itself uses; a link can't take them. */
-export const RESERVED_SLUGS = new Set(["kairos", "control-centre", "agents", "api", "assets", "release.txt"]);
+export const RESERVED_SLUGS = new Set(["control-centre", "agents", "api", "assets", "release.txt"]);
 export const SLUG_RE = /^[a-z][a-z0-9-]{1,31}$/;
 export const normalizeSlug = (slug: unknown) => (typeof slug === "string" ? slug.trim().toLowerCase() : "");
 export const isLinkSlug = (slug: string) => SLUG_RE.test(slug) && !RESERVED_SLUGS.has(slug);

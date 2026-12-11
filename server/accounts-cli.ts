@@ -8,7 +8,7 @@
  *   bun run accounts revoke <email>                          an approved person loses access
  *   bun run accounts remove <email>                          deletes the account; the email counts as new again
  *
- * Partner sign-in links (sandbox.ariax.ai/<slug>; the owner reads codes from an authenticator app).
+ * Sign-in links (sandbox.ariax.ai/<slug>: kairos, sridhar, chad; the owner reads codes from an authenticator app).
  * Need OTP_SECRET, the same value as the access service:
  *   bun run accounts link list
  *   bun run accounts link add <slug> "<owner name>"           prints a QR code for the owner to scan
@@ -58,7 +58,7 @@ async function linkCommand(sub: string, slug: string, owner: string) {
   }
   need(!!otpSecret, "Set OTP_SECRET first (the same value the access service uses), e.g. in .env.local.");
   const key = sealingKey(otpSecret);
-  need(isLinkSlug(slug), `Usage: link ${sub} <slug>  (lowercase letters, digits and -, not kairos/control-centre/agents)`);
+  need(isLinkSlug(slug), `Usage: link ${sub} <slug>  (lowercase letters, digits and -, not control-centre/agents)`);
   const existing = links.get(slug);
 
   const enrol = async (link: Link, secret: Buffer) => {
